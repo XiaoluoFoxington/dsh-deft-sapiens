@@ -1,4 +1,5 @@
 import './protocol.test.js'
+import './native-markup.test.js'
 import './prompts.test.js'
 import './bridge.test.js'
 import './adapter.test.js'

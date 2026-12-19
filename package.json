@@ -1,8 +1,8 @@
 {
-  "name": "dsh-plugin-nengong",
-  "version": "0.1.0",
+  "name": "dsh-plugin-deft-sapiens",
+  "version": "0.1.1",
   "private": true,
-  "description": "能工智人：用网页 AI 的免费对话，通过手令和粘贴循环驱动 DeepSeek Harness 的工具。",
+  "description": "Deft Sapiens（能工智人）：用网页 AI 的免费对话，通过手令和粘贴循环驱动 DeepSeek Harness 的工具。",
   "type": "module",
   "license": "UNLICENSED",
   "engines": {

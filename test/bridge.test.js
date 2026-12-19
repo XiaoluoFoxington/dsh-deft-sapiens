@@ -238,3 +238,20 @@ test('oversized replies are rejected before parsing and do not resolve the waite
   bridge.submit('s9', entry.id, 'ok')
   await entry.done
 })
+
+test('a stray DSML reply is reported as an unexecuted correction and keeps the request pending', async () => {
+  const bridge = new NengongBridge()
+  const entry = bridge.open({ sessionId: 's10', messages: [user], tools })
+  const result = bridge.submit(
+    's10',
+    entry.id,
+    '< | | DSML | | calls>\n< | | DSML | | invoke name="pwsh">\n</ | | DSML | | invoke>\n</ | | DSML | | calls>',
+  )
+  assert.equal(result.ok, false)
+  assert.equal(result.error.code, 'UNSUPPORTED_TOOL_MARKUP')
+  assert.match(result.error.message, /DSML.*没有执行任何工具.*重试/)
+  assert.equal(result.snapshot.pending.id, entry.id)
+  assert.equal(result.snapshot.pending.attempts, 1)
+  assert.equal(bridge.submit('s10', entry.id, 'done').ok, true)
+  assert.deepEqual(await entry.done, { text: 'done', calls: [] })
+})

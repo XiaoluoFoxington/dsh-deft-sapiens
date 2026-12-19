@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-plugin-nengong',
+  id: 'dsh-plugin-deft-sapiens',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -52,6 +52,7 @@ window.__ModuleLoader__.load({
       errSummaryArgs: '手令里的字段或值不符合该工具的参数要求。',
       errSummaryUnknownTool: '手令调用了当前会话里不可用的工具。',
       errSummaryEmpty: '网页 AI 的回复是空的。',
+      errSummaryNativeMarkup: '回复用了 DeepSeek DSML、XML 或其它原生工具标记，而不是 @@call 手令。',
       errSummaryGeneric: '粘贴的回复没有被接受。',
       errorDetailLabel: '错误详情：',
       copyError: '复制错误给网页 AI',
@@ -102,6 +103,7 @@ window.__ModuleLoader__.load({
       errSummaryArgs: "A hand card's fields or values did not match that tool's schema.",
       errSummaryUnknownTool: 'A hand card named a tool that is not available in this conversation.',
       errSummaryEmpty: 'The web AI reply was empty.',
+      errSummaryNativeMarkup: 'The reply used DeepSeek DSML, XML, or another native tool-call markup instead of an @@call hand card.',
       errSummaryGeneric: 'The pasted reply was not accepted.',
       errorDetailLabel: 'Details from DSH (Chinese):',
       copyError: 'Copy error for web AI',
@@ -566,6 +568,10 @@ window.__ModuleLoader__.load({
         case 'BAD_HAND_BODY':
         case 'BAD_INDENT':
           return 'errSummaryFormat'
+        case 'UNSUPPORTED_TOOL_MARKUP':
+        case 'FENCED_DSML':
+        case 'FENCED_TOOL_MARKUP':
+          return 'errSummaryNativeMarkup'
         case 'INVALID_HAND': return 'errSummaryArgs'
         default: return 'errSummaryGeneric'
       }

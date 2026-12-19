@@ -1,0 +1,31 @@
+# AGENTS.md — Deft Sapiens（能工智人）
+
+给在 `C:\Users\XiaoluoFoxington\dsh-deft-sapiens` 工作的 Agent。先读这页，再读 [README.md](README.md)；改协议前读 [docs/PROTOCOL.md](docs/PROTOCOL.md)。
+
+## 首先确认路径
+
+- 规范项目/工作区：`C:\Users\XiaoluoFoxington\dsh-deft-sapiens`，Git 根目录，分支 `main`。
+- 旧的 `C:\Users\XiaoluoFoxington\dsh-fake-agent` 是改名时因 DSH 进程文件锁而留下的**同一提交旧副本**。不要编辑、测试或继续提交到旧目录。如果新会话的 cwd/workspace 还指向旧目录，请用绝对路径或 `workdir` 指向新目录，并提醒用户把工作区切到新路径。
+- 旧目录只有等用户关闭 DSH/终端释放锁后才能删除；没有创建 junction。
+
+## 项目是什么
+
+- DSH `0.3.0-rc.4` Web 本地插件；包 `dsh-plugin-deft-sapiens@0.1.1`；模型显示名「能工智人」。
+- 当前 `web` profile 通过软链接安装了本目录，插件行是 `include:deft-sapiens`。运行时代码改动后，通过 `plugin_manager` 的 `set_plugin(enabled: true, target: "include:deft-sapiens")` 重新组合/重载；不要手改 profile 的 `package.json` 或 `cordis.patch.yml`。
+- 没有 npm 依赖、没有构建步骤。测试：`node test/run.js`。目前 59 个测试通过。
+- 主要文件：`index.js`（Host 适配器与路由）、`lib/protocol.js`（手令解析/校验）、`lib/prompts.js`（提示包）、`lib/bridge.js`（等待/增量状态）、`lib/api.js`（`/api/nengong/*`）、`client.js`（React 面板与样式）。
+
+## 核心不变量
+
+- **手令是网页 AI 唯一的工具协议**：`@@call 工具名` → `字段: 值` / 缩进对象 / `- ` 列表 / `<<END … END` 原样块 → `@@end`。网页模型不写 JSON。第一轮复制完整包，之后默认增量包；完整包永远可复制。
+- 回复由 Host bridge 解析与校验。失败时整条拒绝、保持 pending，不执行任何工具；草稿、错误面板和「复制错误给网页 AI」由 Client 负责。
+- **原生 DSML 只拦截，不解析、不自动执行**（用户明确选择）。`UNSUPPORTED_TOOL_MARKUP`、`FENCED_DSML` 等错误保留 pending，让用户重试或复制错误给网页 AI。不要擅自添加完整 DSML 解析器或放宽校验；提示里的禁用 DSML/XML/JSON 提醒和增量包最小示例不要删。
+- 不要顺手改这些兼容字符串：provider/model `nengong`、API `/api/nengong/*`、槽位/本地化 namespace `nengong`。已有会话和请求依赖它们。品牌/包名是 Deft Sapiens / `dsh-plugin-deft-sapiens`；Client 模块 id 必须等于包名。
+- DSH 侧 `contextWindow = 1,000,000` 只是避免自动压缩和切换阻塞，不代表网页 AI 的真实上下文。辅助模型请求（自动标题、压缩、Timeline 报告等）返回 `UNSUPPORTED_OPTION`，不会打开粘贴面板。
+- 不改 profile 文件；安装/重载都用 `plugin_manager`。不要提交 `.tmp/`、demo 文件或临时截图（`.tmp/ux/` 只是本地验证证据，已被 gitignore）。
+
+## 验证与已知边界
+
+- 已实机验证（DSH `0.3.0-rc.4` Web）：模型选择、完整/增量/完整包回退、真实执行 `pwsh` 与 `write`、无效回复纠错与错误复制、刷新恢复草稿、中英/深浅主题、516 px 窄窗、DSML 拦截。截图在 `.tmp/ux/`。
+- 尚未单独验证：Plugins 页的图标/详情渲染；真实读屏器操作。
+- Git 历史：`ac3dc9e` 初始插件；`3da35bb` DSML 防护与 Deft Sapiens 命名。改完先跑测试，再按需更新 README/PROTOCOL；提交前 `git diff --check`。

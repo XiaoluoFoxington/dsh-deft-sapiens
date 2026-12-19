@@ -255,3 +255,63 @@ test('a stray DSML reply is reported as an unexecuted correction and keeps the r
   assert.equal(bridge.submit('s10', entry.id, 'done').ok, true)
   assert.deepEqual(await entry.done, { text: 'done', calls: [] })
 })
+
+test('an explicit plain-text submit accepts native markup without executing anything', async () => {
+  const bridge = new NengongBridge()
+  const entry = bridge.open({ sessionId: 's11', messages: [user], tools })
+  const dsml = [
+    '这是正文里夹带的原生标记。',
+    '< | | DSML | | calls>',
+    '< | | DSML | | invoke name="pwsh">',
+    '</ | | DSML | | invoke>',
+    '</ | | DSML | | calls>',
+  ].join('\n')
+
+  const rejected = bridge.submit('s11', entry.id, dsml)
+  assert.equal(rejected.ok, false)
+  assert.equal(rejected.error.code, 'UNSUPPORTED_TOOL_MARKUP')
+  assert.equal(rejected.snapshot.pending.attempts, 1)
+
+  // The hand-card parser still rejects it; the user can choose plain text.
+  const plain = bridge.submit('s11', entry.id, dsml, { plain: true })
+  assert.equal(plain.ok, true)
+  assert.equal(plain.plain, true)
+  assert.equal(plain.snapshot.pending, null)
+  assert.deepEqual(await entry.done, { text: dsml, calls: [] })
+  assert.equal(bridge.snapshot('s11').pending, null)
+})
+
+test('plain-text submit never turns @@call blocks into tool calls and rejects empty input', async () => {
+  const bridge = new NengongBridge()
+  const entry = bridge.open({ sessionId: 's12', messages: [user], tools })
+  const text = '@@call pwsh\ndescription: List files\ncommand: Get-ChildItem\n@@end'
+
+  const empty = bridge.submit('s12', entry.id, '   \n  ', { plain: true })
+  assert.equal(empty.ok, false)
+  assert.equal(empty.error.code, 'EMPTY_RESPONSE')
+  assert.equal(empty.snapshot.pending.id, entry.id)
+  assert.equal(empty.snapshot.pending.attempts, 0)
+
+  const plain = bridge.submit('s12', entry.id, text, { plain: true })
+  assert.equal(plain.ok, true)
+  assert.deepEqual(await entry.done, { text, calls: [] })
+})
+
+test('plain-text submission still records the anchor for the next incremental round', async () => {
+  const bridge = new NengongBridge()
+  const first = bridge.open({ sessionId: 's13', messages: [system, user], tools })
+  const plainReply = '第一轮直接当正文发送。'
+  assert.equal(bridge.submit('s13', first.id, plainReply, { plain: true }).ok, true)
+  await first.done
+
+  const plainAssistant = { role: 'assistant', content: [{ type: 'text', text: plainReply }] }
+  const second = bridge.open({
+    sessionId: 's13',
+    messages: [system, user, plainAssistant, nextUser],
+    tools,
+  })
+  assert.equal(second.mode, 'incremental')
+  const snapshot = bridge.snapshot('s13').pending
+  assert.match(snapshot.prompt, /SECOND-USER-PROMPT/)
+  assert.doesNotMatch(snapshot.prompt, /第一轮直接当正文发送/)
+})

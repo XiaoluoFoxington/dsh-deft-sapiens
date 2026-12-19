@@ -177,18 +177,42 @@ class NengongAdapter {
  * @param {import('@deepseek-ai/cordis').Context} ctx
  */
 export function apply(ctx) {
+  // Fail with a readable log instead of a half-loaded plugin when a DSH build
+  // lacks the extension points this plugin relies on. `engines.dsh` normally
+  // blocks such a build before this point; this is the runtime backstop.
+  const missing = []
+  if (typeof ctx.llm?.registerAdapter !== 'function') missing.push('llm.registerAdapter')
+  if (typeof ctx.connection?.fetch?.register !== 'function') missing.push('connection.fetch.register')
+  if (missing.length > 0) {
+    ctx.logger?.error?.(
+      `nengong: 当前 DSH 缺少 ${missing.join('、')}，能工智人未启用；请升级到 DSH ^0.3.0-rc.1。`,
+    )
+    return
+  }
+
   const bridge = new NengongBridge()
   ctx.effect(() => () => { bridge.dispose() }, 'nengong: bridge teardown')
 
   for (const route of bridgeRoutes(bridge)) {
-    ctx.effect(
-      () => ctx.connection.fetch.register(route),
-      `nengong: ${route.path}`,
-    )
+    try {
+      ctx.effect(
+        () => ctx.connection.fetch.register(route),
+        `nengong: ${route.path}`,
+      )
+    } catch (error) {
+      // One unavailable route must not take down the model adapter.
+      ctx.logger?.error?.(`nengong: 注册 ${route.path} 失败：${errorText(error)}`)
+    }
   }
 
   const adapter = new NengongAdapter(bridge, ctx.logger)
-  const registration = ctx.llm.registerAdapter([PROVIDER], adapter)
+  let registration
+  try {
+    registration = ctx.llm.registerAdapter([PROVIDER], adapter)
+  } catch (error) {
+    ctx.logger?.error?.(`nengong: 注册模型适配器失败：${errorText(error)}`)
+    return
+  }
   ctx.effect(() => () => { registration() }, 'nengong: adapter teardown')
   ctx.logger?.info?.('nengong: registered 能工智人 model and paste bridge')
 }

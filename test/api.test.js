@@ -143,6 +143,41 @@ test('submit route handles invalid bodies and oversized replies without throwing
   await entry.done
 })
 
+test('submit route accepts an explicit plain-text mode and rejects unknown modes', async () => {
+  const bridge = new NengongBridge()
+  const route = routeMap(bridge).get('/api/nengong/submit')
+  const entry = bridge.open({ sessionId: 'api-plain', messages, tools })
+  const call = (body) => route.fetch(new Request('http://localhost/api/nengong/submit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  }))
+
+  const badMode = await call({
+    sessionId: 'api-plain',
+    pendingId: entry.id,
+    responseText: 'hello',
+    mode: 'card',
+  })
+  assert.equal(badMode.status, 400)
+  assert.equal((await badMode.json()).error.code, 'INVALID_REQUEST')
+
+  const plain = await call({
+    sessionId: 'api-plain',
+    pendingId: entry.id,
+    responseText: '< | | DSML | | calls>\n正文\n</ | | DSML | | calls>',
+    mode: 'plain',
+  })
+  assert.equal(plain.status, 200)
+  const body = await plain.json()
+  assert.equal(body.ok, true)
+  assert.equal(body.plain, true)
+  assert.deepEqual(await entry.done, {
+    text: '< | | DSML | | calls>\n正文\n</ | | DSML | | calls>',
+    calls: [],
+  })
+})
+
 test('events route sends the current state, then invalid-attempt and resolved updates', async () => {
   const bridge = new NengongBridge()
   const route = routeMap(bridge).get('/api/nengong/events')

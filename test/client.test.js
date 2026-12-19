@@ -67,3 +67,43 @@ test('the Client uses only the allowed module-table import and theme-var colour 
   assert.match(css, /var\(--dsw-alias-state-error-primary\)/)
   assert.match(css, /@media \(max-width: 640px\)/)
 })
+
+test('the reply box exposes paste, clear, undo, and plain-text actions', () => {
+  for (const marker of [
+    'data-nengong-paste',
+    'data-nengong-clear',
+    'data-nengong-undo-clear',
+    'data-nengong-send-plain',
+    'data-nengong-reply-hint',
+  ]) {
+    assert.match(source, new RegExp(marker), `Client contains ${marker}`)
+  }
+  assert.match(source, /navigator\.clipboard\?\.readText/)
+  assert.match(source, /mode = 'plain'/)
+  assert.equal(zh.paste, '粘贴')
+  assert.equal(zh.clear, '清空')
+  assert.equal(zh.plainSend, '按普通文本发送')
+  assert.equal(en.plainSend, 'Send as plain text')
+  assert.match(zh.replyHintNative, /按普通文本发送/)
+})
+
+test('the local reply scan distinguishes hand cards, fenced calls, and native markup', () => {
+  const scanSource = /const NATIVE_MARKUP[\s\S]*?\n    function scanHandReply[\s\S]*?\n    \}/.exec(source)
+  assert.ok(scanSource)
+  assert.match(scanSource[0], /fencedCalls/)
+  assert.match(scanSource[0], /@@call/)
+  assert.match(scanSource[0], /200_000/)
+
+  const start = source.indexOf('const NATIVE_MARKUP')
+  const end = source.indexOf('function errorReportForWebAi')
+  assert.ok(start > 0 && end > start)
+  const scanHandReply = Function(`${source.slice(start, end)}\nreturn scanHandReply`)()
+
+  assert.deepEqual(scanHandReply('前言\n@@call pwsh\ncommand: dir\n@@end').calls, ['pwsh'])
+  const fenced = scanHandReply('```text\n@@call pwsh\ncommand: dir\n@@end\n```')
+  assert.deepEqual(fenced.calls, [])
+  assert.equal(fenced.fencedCalls, 1)
+  assert.equal(scanHandReply('< | | DSML | | calls>\n正文\n</ | | DSML | | calls>').native, true)
+  assert.equal(scanHandReply('普通正文，只提到 DSML 这个词').native, false)
+  assert.equal(scanHandReply('x'.repeat(200_001)).tooLong, true)
+})

@@ -1,12 +1,12 @@
 {
   "name": "dsh-plugin-deft-sapiens",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Deft Sapiens（能工智人）：用网页 AI 的免费对话，通过手令和粘贴循环驱动 DeepSeek Harness 的工具。",
   "type": "module",
   "license": "UNLICENSED",
   "engines": {
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.1"
   },
   "exports": {
     ".": "./index.js",

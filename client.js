@@ -3,7 +3,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useCallback, useEffect, useRef, useState } = React
+    const { useCallback, useEffect, useMemo, useRef, useState } = React
 
     const NS = 'nengong'
     const STATE_URL = '/api/nengong/state'
@@ -37,6 +37,19 @@ window.__ModuleLoader__.load({
       copyFailed: '自动复制失败。请展开提示内容，点一下文本框全选，再按 Ctrl+C。',
       replyLabel: '粘贴网页 AI 的回复',
       replyPlaceholder: '把网页 AI 的完整回复粘贴到这里；工具调用请保留 @@call … @@end 原文。',
+      paste: '粘贴',
+      pasteTitle: '从剪贴板粘贴到回复框；浏览器不允许读取剪贴板时请按 Ctrl+V',
+      pasteDone: '已从剪贴板粘贴',
+      pasteEmpty: '剪贴板是空的',
+      pasteUnavailable: '浏览器不允许读取剪贴板；请点一下回复框后按 Ctrl+V。',
+      clear: '清空',
+      clearTitle: '清空回复框和已保存的草稿',
+      undoClear: '撤销清空',
+      replyHintCalls: '检测到 {count} 个手令：{names}。提交后会执行。',
+      replyHintNone: '没有检测到手令，提交后会作为最终回答。',
+      replyHintFenced: '手令写在 Markdown 代码围栏里，DSH 不会执行；请去掉围栏。',
+      replyHintNative: '检测到 DSML 或 XML 原生工具标记；直接提交会被拒绝，可用「按普通文本发送」。',
+      replyHintTooLong: '内容较长，已跳过本地预检。',
       submit: '交给 DSH',
       submitting: '正在交给 DSH…',
       keyHint: 'Ctrl / ⌘ + Enter 提交',
@@ -59,6 +72,9 @@ window.__ModuleLoader__.load({
       copyErrorDone: '错误说明已复制',
       copyErrorFailed: '复制失败，请手动选中错误文字',
       errorCopyHint: '已复制。把它粘贴给网页 AI，让它修正后重答。',
+      plainSend: '按普通文本发送',
+      plainSendTitle: '不执行任何手令，把原文作为助手消息直接发送',
+      plainSendHint: '「按普通文本发送」不会执行任何工具，只把原文作为助手消息显示。',
     }
 
     const en = {
@@ -88,6 +104,19 @@ window.__ModuleLoader__.load({
       copyFailed: 'Automatic copy failed. Open the prompt, click the text box to select everything, then press Ctrl+C.',
       replyLabel: 'Paste the web AI reply',
       replyPlaceholder: 'Paste the complete web AI reply here. If it calls tools, keep the @@call … @@end blocks intact.',
+      paste: 'Paste',
+      pasteTitle: 'Paste from the clipboard into the reply box; if the browser blocks clipboard reads, press Ctrl+V.',
+      pasteDone: 'Pasted from the clipboard',
+      pasteEmpty: 'The clipboard is empty',
+      pasteUnavailable: 'The browser blocked clipboard access. Click the reply box and press Ctrl+V.',
+      clear: 'Clear',
+      clearTitle: 'Clear the reply box and its saved draft',
+      undoClear: 'Undo clear',
+      replyHintCalls: 'Found {count} hand card(s): {names}. Submitting will execute them.',
+      replyHintNone: 'No hand card found; submitting will send this as the final answer.',
+      replyHintFenced: 'A hand card is inside a Markdown code fence, so DSH will not execute it. Remove the fence.',
+      replyHintNative: 'DSML or XML native tool markup found; a normal submit will be rejected. Use “Send as plain text”.',
+      replyHintTooLong: 'The reply is long, so local pre-checks were skipped.',
       submit: 'Send to DSH',
       submitting: 'Sending to DSH…',
       keyHint: 'Ctrl / ⌘ + Enter to send',
@@ -110,6 +139,9 @@ window.__ModuleLoader__.load({
       copyErrorDone: 'Error prompt copied',
       copyErrorFailed: 'Copy failed — select the error text manually',
       errorCopyHint: 'Copied. Paste it to the web AI, ask it to fix its reply, then paste the new reply above.',
+      plainSend: 'Send as plain text',
+      plainSendTitle: 'Execute no hand cards and send the pasted text as an ordinary assistant message',
+      plainSendHint: '“Send as plain text” executes no tools; it only shows the pasted text as an assistant message.',
     }
 
     const CSS = `
@@ -363,9 +395,60 @@ window.__ModuleLoader__.load({
   flex-direction: column;
   gap: 6px;
 }
+.nengong-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
 .nengong-label {
   font-size: 12.5px;
   font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+.nengong-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.nengong-tool {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 7px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nengong-tool:not(:disabled):hover {
+  border-color: var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-primary);
+}
+.nengong-tool:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+.nengong-toolhint {
+  min-height: 17px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  line-height: 17px;
+}
+.nengong-toolhint[data-tone="accent"] {
+  color: var(--dsw-alias-brand-primary);
+}
+.nengong-toolhint[data-tone="warning"] {
   color: var(--dsw-alias-label-primary);
 }
 .nengong-input {
@@ -430,6 +513,13 @@ window.__ModuleLoader__.load({
   display: block;
   margin-top: 2px;
   color: var(--dsw-alias-label-secondary);
+}
+.nengong-plain-hint {
+  display: block;
+  margin-top: 3px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  line-height: 17px;
 }
 .nengong-error-actions {
   display: flex;
@@ -535,6 +625,38 @@ window.__ModuleLoader__.load({
       return h(Glyph, { size }, h('path', { d: 'm20 6-11 11-4-4' }))
     }
 
+    function PasteIcon({ size = 13 }) {
+      return h(Glyph, { size }, [
+        h('rect', { key: 'board', x: 5, y: 4, width: 14, height: 17, rx: 2 }),
+        h('path', { key: 'clip', d: 'M9 4V3h6v1' }),
+        h('path', { key: 'lines', d: 'M8 10h8M8 14h6' }),
+      ])
+    }
+
+    function TrashIcon({ size = 13 }) {
+      return h(Glyph, { size }, [
+        h('path', { key: 'lid', d: 'M4 7h16' }),
+        h('path', { key: 'handle', d: 'M9 7V4h6v3' }),
+        h('path', { key: 'body', d: 'm6 7 1 13h10l1-13' }),
+        h('path', { key: 'slits', d: 'M10 11v6M14 11v6' }),
+      ])
+    }
+
+    function UndoIcon({ size = 13 }) {
+      return h(Glyph, { size }, [
+        h('path', { key: 'curve', d: 'M4 10h9a5 5 0 0 1 0 10h-3' }),
+        h('path', { key: 'head', d: 'm4 10 3-3M4 10l3 3' }),
+      ])
+    }
+
+    function TextIcon({ size = 13 }) {
+      return h(Glyph, { size }, [
+        h('path', { key: 'l1', d: 'M5 6h14' }),
+        h('path', { key: 'l2', d: 'M5 12h14' }),
+        h('path', { key: 'l3', d: 'M5 18h9' }),
+      ])
+    }
+
     function ChevronIcon() {
       return h(Glyph, { size: 13 }, h('path', { d: 'm6 9 6 6 6-6' }))
     }
@@ -574,6 +696,56 @@ window.__ModuleLoader__.load({
           return 'errSummaryNativeMarkup'
         case 'INVALID_HAND': return 'errSummaryArgs'
         default: return 'errSummaryGeneric'
+      }
+    }
+
+    // Local, non-authoritative preview of what the reply looks like. The Host
+    // remains the only validator; this only helps before pressing Send.
+    const NATIVE_MARKUP = /<\s*\/?\s*[|｜]\s*(?:[|｜]\s*)?DSML\b|<\s*\/?\s*(?:tool_calls?|function_calls?)\b/i
+
+    function fenceOpens(line) {
+      const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+      if (match === null) return undefined
+      if (match[1][0] === '`' && match[2].includes('`')) return undefined
+      return { char: match[1][0], length: match[1].length }
+    }
+
+    function fenceCloses(line, fence) {
+      const match = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)
+      return match !== null && match[1][0] === fence.char && match[1].length >= fence.length
+    }
+
+    function scanHandReply(text) {
+      if (text.length > 200_000) {
+        return { tooLong: true, calls: [], fencedCalls: 0, native: false }
+      }
+      let fence
+      let fencedCalls = 0
+      const calls = []
+      const outside = []
+      for (const line of text.split('\n')) {
+        if (fence !== undefined) {
+          if (fenceCloses(line, fence)) {
+            fence = undefined
+            continue
+          }
+          if (/^@@call(?:[ \t]|$)/.test(line.trim())) fencedCalls += 1
+          continue
+        }
+        const opened = fenceOpens(line)
+        if (opened !== undefined) {
+          fence = opened
+          continue
+        }
+        const match = /^@@call[ \t]+(\S+)[ \t]*$/.exec(line.trim())
+        if (match !== null) calls.push(match[1])
+        outside.push(line)
+      }
+      return {
+        tooLong: false,
+        calls,
+        fencedCalls,
+        native: NATIVE_MARKUP.test(outside.join('\n')),
       }
     }
 
@@ -637,6 +809,8 @@ window.__ModuleLoader__.load({
       const [submitting, setSubmitting] = useState(false)
       const [submitError, setSubmitError] = useState(null)
       const [errorCopy, setErrorCopy] = useState(null)
+      const [toolStatus, setToolStatus] = useState(null)
+      const [cleared, setCleared] = useState(null)
       const inputRef = useRef(null)
       const copyButtonRef = useRef(null)
       const panelRef = useRef(null)
@@ -744,6 +918,8 @@ window.__ModuleLoader__.load({
         setShowPreview(false)
         setPreviewKind('default')
         setSubmitting(false)
+        setToolStatus(null)
+        setCleared(null)
         if (!pendingId) return undefined
         // A new round should be reachable without hunting for it after the
         // previous panel disappears. Focus the primary copy action.
@@ -761,6 +937,12 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         setErrorCopy(null)
       }, [pendingId, pending?.attempts, submitError])
+
+      useEffect(() => {
+        if (!toolStatus) return undefined
+        const timer = window.setTimeout(() => setToolStatus(null), 6000)
+        return () => window.clearTimeout(timer)
+      }, [toolStatus])
 
       const saveDraft = (value) => {
         if (!pendingId) return
@@ -787,27 +969,106 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const submit = async () => {
+      const focusReply = () => {
+        try {
+          inputRef.current?.focus({ preventScroll: true })
+        } catch {
+          // Focus is best-effort.
+        }
+      }
+
+      const applyDraft = (value) => {
+        setDraft(value)
+        saveDraft(value)
+        setSubmitError(null)
+        setCleared(null)
+      }
+
+      const pasteFromClipboard = async () => {
+        if (!pending || submitting) return
+        const element = inputRef.current
+        if (element === null) return
+        let text
+        try {
+          // readText needs a secure context and a user gesture; LAN HTTP pages
+          // do not provide it, so the button explains the Ctrl+V fallback.
+          if (window.isSecureContext && navigator.clipboard?.readText) {
+            text = await navigator.clipboard.readText()
+          }
+        } catch {
+          text = undefined
+        }
+        if (typeof text !== 'string') {
+          setToolStatus(t('pasteUnavailable'))
+          focusReply()
+          return
+        }
+        if (text === '') {
+          setToolStatus(t('pasteEmpty'))
+          focusReply()
+          return
+        }
+        const active = document.activeElement === element
+        const start = active ? (element.selectionStart ?? draft.length) : draft.length
+        const end = active ? (element.selectionEnd ?? draft.length) : draft.length
+        const next = draft.slice(0, start) + text + draft.slice(end)
+        applyDraft(next)
+        setToolStatus(t('pasteDone'))
+        window.setTimeout(() => {
+          try {
+            element.focus({ preventScroll: true })
+            const caret = start + text.length
+            element.setSelectionRange(caret, caret)
+          } catch {
+            // Cursor placement is best-effort.
+          }
+        }, 0)
+      }
+
+      const clearDraft = () => {
+        if (!pending || submitting || draft === '') return
+        const previous = draft
+        setDraft('')
+        saveDraft('')
+        setSubmitError(null)
+        setCleared(previous)
+        setToolStatus(null)
+        focusReply()
+      }
+
+      const undoClear = () => {
+        if (cleared === null) return
+        const previous = cleared
+        setCleared(null)
+        setDraft(previous)
+        saveDraft(previous)
+        setSubmitError(null)
+        focusReply()
+      }
+
+      const sendReply = async (plain) => {
         if (!pending || submitting) return
         const responseText = draft
         if (responseText.trim() === '') {
           setSubmitError(t('emptyReply'))
-          inputRef.current?.focus()
+          focusReply()
           return
         }
         setSubmitting(true)
         setSubmitError(null)
         try {
+          const body = {
+            sessionId: String(sessionId),
+            pendingId: pending.id,
+            responseText,
+          }
+          if (plain) body.mode = 'plain'
           const response = await fetch(SUBMIT_URL, {
             method: 'POST',
             credentials: 'same-origin',
             cache: 'no-store',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              sessionId: String(sessionId),
-              pendingId: pending.id,
-              responseText,
-            }),
+            body: JSON.stringify(body),
           })
           let data = null
           try {
@@ -822,6 +1083,8 @@ window.__ModuleLoader__.load({
               // Ignore unavailable storage.
             }
             setDraft('')
+            setToolStatus(null)
+            setCleared(null)
             setPending(prev => (prev && prev.id === pending.id ? null : prev))
             setSubmitting(false)
             return
@@ -839,11 +1102,16 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const submit = () => sendReply(false)
+      const sendPlain = () => sendReply(true)
+
       const copyErrorForWebAi = async () => {
         if (!pending?.error) return
         const ok = await copyText(errorReportForWebAi(pending.error.message))
         setErrorCopy(ok ? 'copied' : 'failed')
       }
+
+      const scan = useMemo(() => scanHandReply(draft), [draft])
 
       if (!pending) return null
 
@@ -867,6 +1135,23 @@ window.__ModuleLoader__.load({
               : t('copyHintFull')
       const previewText = previewKind === 'full' ? pending.fullPrompt : pending.prompt
       const hasPreviewChoice = pending.fullPrompt !== pending.prompt
+
+      const draftHint = (() => {
+        if (draft.trim() === '') return { text: '', tone: 'neutral' }
+        if (scan.tooLong) return { text: t('replyHintTooLong'), tone: 'neutral' }
+        if (scan.native) return { text: t('replyHintNative'), tone: 'warning' }
+        if (scan.calls.length > 0) {
+          const names = scan.calls.slice(0, 6).join('、') + (scan.calls.length > 6 ? '…' : '')
+          return {
+            text: t('replyHintCalls', { count: String(scan.calls.length), names }),
+            tone: 'accent',
+          }
+        }
+        if (scan.fencedCalls > 0) return { text: t('replyHintFenced'), tone: 'warning' }
+        return { text: t('replyHintNone'), tone: 'neutral' }
+      })()
+      const replyStatus = toolStatus || draftHint.text
+      const replyStatusTone = toolStatus ? 'neutral' : draftHint.tone
 
       const defaultButtonLabel = copied === 'default'
         ? t('copiedDefault')
@@ -978,7 +1263,40 @@ window.__ModuleLoader__.load({
           : null,
         h('div', { className: 'nengong-divider' }),
         h('div', { className: 'nengong-field' },
-          h('div', { className: 'nengong-label' }, t('replyLabel')),
+          h('div', { className: 'nengong-field-head' },
+            h('div', { className: 'nengong-label' }, t('replyLabel')),
+            h('div', { className: 'nengong-tools' },
+              h('button', {
+                type: 'button',
+                className: 'nengong-tool',
+                title: t('pasteTitle'),
+                'data-nengong-paste': '',
+                disabled: submitting,
+                onClick: () => { void pasteFromClipboard() },
+              },
+              h(PasteIcon),
+              h('span', null, t('paste'))),
+              cleared !== null
+                ? h('button', {
+                  type: 'button',
+                  className: 'nengong-tool',
+                  'data-nengong-undo-clear': '',
+                  onClick: undoClear,
+                },
+                h(UndoIcon),
+                h('span', null, t('undoClear')))
+                : h('button', {
+                  type: 'button',
+                  className: 'nengong-tool',
+                  title: t('clearTitle'),
+                  'data-nengong-clear': '',
+                  disabled: submitting || draft === '',
+                  onClick: clearDraft,
+                },
+                h(TrashIcon),
+                h('span', null, t('clear'))),
+            ),
+          ),
           h('textarea', {
             ref: inputRef,
             className: 'nengong-input',
@@ -991,10 +1309,7 @@ window.__ModuleLoader__.load({
             'data-nengong-reply': '',
             disabled: submitting,
             onChange: (event) => {
-              const value = event.target.value
-              setDraft(value)
-              saveDraft(value)
-              if (submitError) setSubmitError(null)
+              applyDraft(event.target.value)
             },
             onKeyDown: (event) => {
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
@@ -1003,6 +1318,12 @@ window.__ModuleLoader__.load({
               }
             },
           }),
+          h('div', {
+            className: 'nengong-toolhint',
+            'data-tone': replyStatusTone,
+            'data-nengong-reply-hint': '',
+            'aria-live': 'polite',
+          }, replyStatus),
           errorMessage
             ? h('div', {
               className: 'nengong-error',
@@ -1031,6 +1352,16 @@ window.__ModuleLoader__.load({
                   },
                   errorCopy === 'copied' ? h(CheckIcon) : h(CopyIcon),
                   h('span', null, errorCopy === 'copied' ? t('copyErrorDone') : t('copyError'))),
+                  h('button', {
+                    type: 'button',
+                    className: 'nengong-btn nengong-btn-secondary nengong-error-copy',
+                    title: t('plainSendTitle'),
+                    'data-nengong-send-plain': '',
+                    disabled: submitting || draft.trim() === '',
+                    onClick: () => { void sendPlain() },
+                  },
+                  h(TextIcon),
+                  h('span', null, t('plainSend'))),
                   errorCopy === 'copied'
                     ? h('span', {
                       className: 'nengong-error-copy-status',
@@ -1046,6 +1377,7 @@ window.__ModuleLoader__.load({
                 : null,
             ))
             : null,
+          pendingError ? h('span', { className: 'nengong-plain-hint' }, t('plainSendHint')) : null,
         ),
         h('div', { className: 'nengong-actions' },
           h('span', { className: 'nengong-keyhint' }, t('keyHint')),
@@ -1063,6 +1395,11 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
+        // Older or future Web shells may not expose a slot/locale service.
+        // The Host half stays usable; only the panel is skipped.
+        if (typeof ctx.effect !== 'function') return
+        if (typeof ctx.slots?.inject !== 'function' || typeof ctx.slots?.register !== 'function') return
+        if (typeof ctx.locale?.register !== 'function') return
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'nengong: locale dictionaries')
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
           name: 'conversation.input.dock',

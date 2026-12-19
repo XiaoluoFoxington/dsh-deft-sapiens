@@ -231,6 +231,23 @@ test('invalid paste does not resolve or emit any chunks; a later valid paste doe
   assert.equal(run.error(), undefined)
 })
 
+test('a plain-text submission streams native markup as an ordinary text block', async () => {
+  const bridge = new NengongBridge()
+  const adapter = new NengongAdapter(bridge)
+  const run = collect(adapter.stream(options({ sessionId: 'session-plain' })))
+  const pending = await waitForPending(bridge, 'session-plain')
+  const text = '< | | DSML | | calls>\n正文里的原生标记\n</ | | DSML | | calls>'
+
+  assert.equal(bridge.submit('session-plain', pending.id, text, { plain: true }).ok, true)
+  await run.done
+  assert.equal(run.error(), undefined)
+  assert.deepEqual(run.chunks.map(chunk => chunk.type), [
+    'block-start', 'text-delta', 'block-end', 'finish',
+  ])
+  assert.equal(run.chunks[1].text, text)
+  assert.deepEqual(run.chunks.at(-1), { type: 'finish', reason: { kind: 'stop' } })
+})
+
 test('aborting the DSH request removes the pending prompt and yields an aborted finish', async () => {
   const bridge = new NengongBridge()
   const adapter = new NengongAdapter(bridge)

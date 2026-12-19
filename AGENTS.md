@@ -5,8 +5,7 @@
 ## 首先确认路径
 
 - 规范项目/工作区：`C:\Users\XiaoluoFoxington\dsh-deft-sapiens`，Git 根目录，分支 `main`。
-- 旧的 `C:\Users\XiaoluoFoxington\dsh-fake-agent` 是改名时因 DSH 进程文件锁而留下的**同一提交旧副本**。不要编辑、测试或继续提交到旧目录。如果新会话的 cwd/workspace 还指向旧目录，请用绝对路径或 `workdir` 指向新目录，并提醒用户把工作区切到新路径。
-- 旧目录只有等用户关闭 DSH/终端释放锁后才能删除；没有创建 junction。
+- 旧目录 `C:\Users\XiaoluoFoxington\dsh-fake-agent`（改名时因 DSH 进程文件锁留下的同一提交旧副本）已于 2026-12-20 删除，不再存在，也没有创建 junction。如果新会话的 cwd/workspace 仍指向它，说明该工作区路径已失效，请提醒用户切到规范路径。
 
 ## 项目是什么
 

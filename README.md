@@ -1,5 +1,7 @@
 # Deft Sapiens（能工智人）· dsh-plugin-deft-sapiens
 
+[![release](https://img.shields.io/github/v/release/XiaoluoFoxington/dsh-deft-sapiens)](https://github.com/XiaoluoFoxington/dsh-deft-sapiens/releases) [![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
+
 > 把付费模型 API 换成「复制 → 网页 AI 免费对话 → 粘贴回来」的 DSH 模型插件。
 
 英文项目名 **Deft Sapiens**：`deft` 是「能工、娴熟」，`sapiens` 是「智人」，合起来是化用 *Homo sapiens* 的双关；包名 `dsh-plugin-deft-sapiens`，工作目录 `dsh-deft-sapiens`。模型显示名仍是「能工智人」。
@@ -122,6 +124,7 @@ icon.svg                 原始图标
 locale/*.json            插件管理器的中英文元数据
 docs/PROTOCOL.md         手令格式与错误规则
 test/*.test.js           node:test 单元测试
+CHANGELOG.md             分版本更新记录
 ```
 
 运行全部测试：
@@ -133,6 +136,8 @@ node test/run.js
 无需安装依赖，也无需构建。当前 66 个测试通过，覆盖手令语法与类型转换、嵌套/多行/围栏处理、DSML/XML 原生标记拦截、按普通文本发送、完整与增量提示包、等待/取消/回退状态机、标准 `StreamChunk` 输出、SSE 与 HTTP 路由。仓库还通过了在运行中的 DSH `0.3.0-rc.4` Web GUI 里的实际验证：从模型选择、首轮完整包复制、无效回复纠错、真实执行 `pwsh` 与 `write` 工具，到下一轮增量包、复制完整包回退和最终回答展示。
 
 ## 更新记录
+
+完整的分项记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 - **0.2.0**：回复框增加「粘贴」「清空 / 撤销清空」；输入框下方增加本地手令/围栏/原生标记预检；错误面板增加「按普通文本发送」，只把原文当助手消息、不执行任何工具；`engines.dsh` 放宽到 `^0.3.0-rc.1`，Host/Client 加载时探测扩展点。
 - **0.1.1**：DSML/XML 原生标记只拦截不执行，品牌改为 Deft Sapiens（能工智人）。

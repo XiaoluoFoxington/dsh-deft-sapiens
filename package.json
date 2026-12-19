@@ -5,6 +5,23 @@
   "description": "Deft Sapiens（能工智人）：用网页 AI 的免费对话，通过手令和粘贴循环驱动 DeepSeek Harness 的工具。",
   "type": "module",
   "license": "UNLICENSED",
+  "author": "洛狐",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XiaoluoFoxington/dsh-deft-sapiens.git"
+  },
+  "homepage": "https://github.com/XiaoluoFoxington/dsh-deft-sapiens#readme",
+  "bugs": {
+    "url": "https://github.com/XiaoluoFoxington/dsh-deft-sapiens/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "web-ai",
+    "prompt-handoff",
+    "human-in-the-loop"
+  ],
   "engines": {
     "dsh": "^0.3.0-rc.1"
   },
@@ -22,7 +39,8 @@
     "locale/*.json",
     "docs",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "test": "node test/run.js"

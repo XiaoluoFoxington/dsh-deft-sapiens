@@ -2,7 +2,14 @@
 
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。与 DSH 的兼容范围由 `package.json` 的 `engines.dsh` 决定，细节见 [README 的「版本兼容」](README.md#版本兼容)。
 
-本插件只作为本地 DSH 插件分发（`private: true`），没有发布到 npm；0.1.x 只存在于 Git 历史中，对应标签从 `v0.2.0` 开始。
+0.1.x 只存在于 Git 历史中，对应标签从 `v0.2.0` 开始。`0.2.1` 起同时发布到 npm。
+
+## 0.2.1 — 2026-12-20
+
+只改分发与授权，没有功能改动。
+
+- 采用 MIT 许可证，新增 `LICENSE`，`package.json` 的 `license` 从 `UNLICENSED` 改为 `MIT`。
+- 去掉 `private: true`，`dsh-plugin-deft-sapiens` 发布到 npm，可以直接用 `plugin_manager` 的 `install_bundle` 按包名安装。
 
 ## 0.2.0 — 2026-12-20
 

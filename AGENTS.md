@@ -9,7 +9,7 @@
 
 ## 项目是什么
 
-- DSH `0.3.0-rc.1`–`0.3.x` Web 本地插件（`0.3.0-rc.4` 实测）；包 `dsh-plugin-deft-sapiens@0.2.0`；模型显示名「能工智人」。
+- DSH `0.3.0-rc.1`–`0.3.x` Web 本地插件（`0.3.0-rc.4` 实测）；包 `dsh-plugin-deft-sapiens@0.2.1`（MIT，同时发布在 npm）；模型显示名「能工智人」。
 - 当前 `web` profile 通过软链接安装了本目录，插件行是 `include:deft-sapiens`。运行时代码改动后，通过 `plugin_manager` 的 `set_plugin(enabled: true, target: "include:deft-sapiens")` 重新组合/重载；不要手改 profile 的 `package.json` 或 `cordis.patch.yml`。
 - 没有 npm 依赖、没有构建步骤。测试：`node test/run.js`。目前 66 个测试通过。
 - 主要文件：`index.js`（Host 适配器与路由）、`lib/protocol.js`（手令解析/校验）、`lib/prompts.js`（提示包）、`lib/bridge.js`（等待/增量状态）、`lib/api.js`（`/api/nengong/*`）、`client.js`（React 面板与样式）。

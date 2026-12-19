@@ -1,0 +1,16 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Original Nengong Zhiren mark: two hand cards, the front one carrying the 工 stroke. -->
+  <rect x="12.5" y="5" width="18" height="21.5" rx="4.2" transform="rotate(8 12.5 5)" stroke="url(#nengong-mark-soft)" stroke-width="2.1" />
+  <rect x="5.5" y="9.5" width="21" height="23" rx="4.6" fill="url(#nengong-mark)"/>
+  <path d="M10.5 16.25H21.5M16 16.25V25.75M10 25.75H22" stroke="#F8FBFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="nengong-mark" x1="8" y1="10" x2="27" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#70C7FE"/>
+      <stop offset="1" stop-color="#4B67E8"/>
+    </linearGradient>
+    <linearGradient id="nengong-mark-soft" x1="13" y1="6" x2="31" y2="26" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8BD0FF"/>
+      <stop offset="1" stop-color="#6F84F0"/>
+    </linearGradient>
+  </defs>
+</svg>

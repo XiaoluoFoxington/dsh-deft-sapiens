@@ -1,0 +1,6 @@
+import './protocol.test.js'
+import './prompts.test.js'
+import './bridge.test.js'
+import './adapter.test.js'
+import './api.test.js'
+import './client.test.js'

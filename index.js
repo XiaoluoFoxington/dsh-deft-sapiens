@@ -1,0 +1,196 @@
+/**
+ * Host half of 能工智人: a model adapter whose "generation" is a pasted reply
+ * from a free web AI, plus the authenticated state/submit routes used by the
+ * Web Client panel.
+ */
+
+import { randomUUID } from 'node:crypto'
+import { NengongBridge } from './lib/bridge.js'
+import { bridgeRoutes } from './lib/api.js'
+import {
+  DSH_CONTEXT_WINDOW,
+  MODEL_DESCRIPTION,
+  MODEL_ID,
+  MODEL_NAME,
+  PROVIDER,
+} from './lib/constants.js'
+
+export const inject = ['llm', 'connection']
+
+const NO_RETRY_POLICY = Object.freeze({
+  mode: 'normal',
+  maxRetries: 0,
+  retryableCodes: ['EMPTY_RESPONSE'],
+  initialDelayMs: 100,
+  maxDelayMs: 100,
+  jitterRatio: 0,
+})
+
+function finishError(code, message) {
+  return { type: 'finish', reason: { kind: 'error', failure: { code, message } } }
+}
+
+function finishAborted(message) {
+  return { type: 'finish', reason: { kind: 'aborted', failure: { code: 'ABORTED', message } } }
+}
+
+function errorText(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function errorCode(error) {
+  return error !== null && typeof error === 'object' && typeof error.code === 'string'
+    ? error.code
+    : 'UNKNOWN'
+}
+
+class NengongAdapter {
+  constructor(bridge, logger) {
+    this.bridge = bridge
+    this.logger = logger
+  }
+
+  providerInfo(provider) {
+    return { id: provider, name: '网页 AI 桥接' }
+  }
+
+  providerRetryPolicy() {
+    return NO_RETRY_POLICY
+  }
+
+  async listModels(provider) {
+    return [{
+      provider,
+      id: MODEL_ID,
+      name: MODEL_NAME,
+      description: MODEL_DESCRIPTION,
+      inputModalities: ['text'],
+      badge: {
+        text: { en: 'Manual', zh: '手动' },
+        tone: 'info',
+      },
+    }]
+  }
+
+  async resolveModel(provider, model) {
+    return {
+      provider,
+      id: model,
+      name: model === MODEL_ID ? MODEL_NAME : model,
+      description: MODEL_DESCRIPTION,
+      inputModalities: ['text'],
+      context: { contextWindow: DSH_CONTEXT_WINDOW },
+    }
+  }
+
+  async prepareCall(provider, model) {
+    return {
+      model: await this.resolveModel(provider, model),
+      stream: options => this.stream(options),
+    }
+  }
+
+  stream(options) {
+    return this.generate(options)
+  }
+
+  async * generate(options) {
+    // Title generation, compaction, timeline reports, and auto-review are
+    // background model calls; there is no human paste panel for them.
+    if (options.purpose !== undefined) {
+      yield finishError(
+        'UNSUPPORTED_OPTION',
+        `能工智人只处理交互主对话，不执行自动辅助请求（${String(options.purpose)}）。`,
+      )
+      return
+    }
+    if (options.sessionId === undefined) {
+      yield finishError('INVALID_REQUEST', '能工智人的模型请求缺少 Session 标识。')
+      return
+    }
+    if (options.signal?.aborted) {
+      yield finishAborted('已取消等待网页 AI 回复。')
+      return
+    }
+
+    let entry
+    try {
+      entry = this.bridge.open(options)
+    } catch (error) {
+      yield finishError(errorCode(error), errorText(error))
+      return
+    }
+
+    const onAbort = () => {
+      const error = new Error('已取消等待网页 AI 回复。')
+      error.name = 'AbortError'
+      error.code = 'ABORTED'
+      this.bridge.cancel(entry, error)
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true })
+
+    let parsed
+    try {
+      if (options.signal?.aborted) onAbort()
+      parsed = await entry.done
+    } catch (error) {
+      if (options.signal?.aborted) {
+        yield finishAborted('已取消等待网页 AI 回复。')
+      } else {
+        yield finishError(errorCode(error), errorText(error))
+      }
+      return
+    } finally {
+      options.signal?.removeEventListener('abort', onAbort)
+      this.bridge.cancel(entry, new Error('模型请求已经结束。'))
+    }
+
+    let index = 0
+    if (parsed.text !== '') {
+      const block = { type: 'text', text: parsed.text }
+      yield { type: 'block-start', index, blockType: 'text' }
+      yield { type: 'text-delta', index, text: parsed.text }
+      yield { type: 'block-end', index, block }
+      index += 1
+    }
+
+    for (const call of parsed.calls) {
+      const id = `nengong_call_${randomUUID().replace(/-/g, '')}`
+      // DSH's tool pipeline speaks JSON internally. The web model never sees
+      // or writes this JSON; it only produced the hand-card syntax.
+      const argumentsJson = JSON.stringify(call.args)
+      const block = { type: 'tool-call', id, name: call.name, arguments: argumentsJson }
+      yield { type: 'block-start', index, blockType: 'tool-call' }
+      yield { type: 'tool-call-delta', index, id, name: call.name, argumentsDelta: argumentsJson }
+      yield { type: 'block-end', index, block }
+      index += 1
+    }
+
+    yield {
+      type: 'finish',
+      reason: { kind: parsed.calls.length > 0 ? 'tool-calls' : 'stop' },
+    }
+  }
+}
+
+/**
+ * @param {import('@deepseek-ai/cordis').Context} ctx
+ */
+export function apply(ctx) {
+  const bridge = new NengongBridge()
+  ctx.effect(() => () => { bridge.dispose() }, 'nengong: bridge teardown')
+
+  for (const route of bridgeRoutes(bridge)) {
+    ctx.effect(
+      () => ctx.connection.fetch.register(route),
+      `nengong: ${route.path}`,
+    )
+  }
+
+  const adapter = new NengongAdapter(bridge, ctx.logger)
+  const registration = ctx.llm.registerAdapter([PROVIDER], adapter)
+  ctx.effect(() => () => { registration() }, 'nengong: adapter teardown')
+  ctx.logger?.info?.('nengong: registered 能工智人 model and paste bridge')
+}
+
+export { NengongAdapter }

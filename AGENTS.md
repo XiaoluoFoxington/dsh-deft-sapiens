@@ -9,7 +9,7 @@
 
 ## 项目是什么
 
-- DSH `0.3.0-rc.1`–`0.3.x` Web 本地插件（`0.3.0-rc.4` 实测）；包 `dsh-plugin-deft-sapiens@0.2.1`（MIT，同时发布在 npm）；模型显示名「能工智人」。
+- DSH `0.4.x` Web 本地插件（`0.3.0-rc.4` 端到端实测；`0.4.0-alpha.2` 扩展点已按安装源码逐项核对）；包 `dsh-plugin-deft-sapiens@0.2.2`（MIT；`0.2.1` 已在 npm，`0.2.2` 待发布）；模型显示名「能工智人」。
 - 当前 `web` profile 通过软链接安装了本目录，插件行是 `include:deft-sapiens`。运行时代码改动后，通过 `plugin_manager` 的 `set_plugin(enabled: true, target: "include:deft-sapiens")` 重新组合/重载；不要手改 profile 的 `package.json` 或 `cordis.patch.yml`。
 - 没有 npm 依赖、没有构建步骤。测试：`node test/run.js`。目前 66 个测试通过。
 - 主要文件：`index.js`（Host 适配器与路由）、`lib/protocol.js`（手令解析/校验）、`lib/prompts.js`（提示包）、`lib/bridge.js`（等待/增量状态）、`lib/api.js`（`/api/nengong/*`）、`client.js`（React 面板与样式）。
@@ -23,7 +23,7 @@
 - 不要顺手改这些兼容字符串：provider/model `nengong`、API `/api/nengong/*`、槽位/本地化 namespace `nengong`。已有会话和请求依赖它们。品牌/包名是 Deft Sapiens / `dsh-plugin-deft-sapiens`；Client 模块 id 必须等于包名。
 - DSH 侧 `contextWindow = 1,000,000` 只是避免自动压缩和切换阻塞，不代表网页 AI 的真实上下文。辅助模型请求（自动标题、压缩、Timeline 报告等）返回 `UNSUPPORTED_OPTION`，不会打开粘贴面板。
 - 不改 profile 文件；安装/重载都用 `plugin_manager`。不要提交 `.tmp/`、demo 文件或临时截图（`.tmp/ux/` 只是本地验证证据，已被 gitignore）。
-- 兼容性：`engines.dsh = ^0.3.0-rc.1`。Host 加载时探测 `llm.registerAdapter` / `connection.fetch.register`，Client 加载时探测 `slots` / `locale`；缺少扩展点只记录错误或跳过面板，不要改回 `0.3.0-rc.4` 硬编码，也不要为了兼容去 import DSH 私有模块。
+- 兼容性：`engines.dsh = ^0.4.0-alpha.2`（接受 0.4 系列的非破坏性更新；不含 `0.3.x`/`0.5+`）。Host 加载时探测 `llm.registerAdapter` / `connection.fetch.register`，Client 加载时探测 `slots` / `locale`；缺少扩展点只记录错误或跳过面板，不要改回某个具体版本硬编码，也不要为了兼容去 import DSH 私有模块。
 
 ## 验证与已知边界
 

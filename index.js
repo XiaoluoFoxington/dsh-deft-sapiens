@@ -185,7 +185,7 @@ export function apply(ctx) {
   if (typeof ctx.connection?.fetch?.register !== 'function') missing.push('connection.fetch.register')
   if (missing.length > 0) {
     ctx.logger?.error?.(
-      `nengong: 当前 DSH 缺少 ${missing.join('、')}，能工智人未启用；请升级到 DSH ^0.3.0-rc.1。`,
+      `nengong: 当前 DSH 缺少 ${missing.join('、')}，能工智人未启用；请安装满足本插件 engines.dsh 声明的 DSH 版本。`,
     )
     return
   }

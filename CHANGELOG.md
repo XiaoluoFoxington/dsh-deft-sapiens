@@ -4,6 +4,15 @@
 
 0.1.x 只存在于 Git 历史中，对应标签从 `v0.2.0` 开始。`0.2.1` 起同时发布到 npm。
 
+## 0.2.2 — 2026-12-26
+
+适配 DSH `0.4.0-alpha.2`；没有功能改动，手令协议不变。
+
+- `engines.dsh` 从 `^0.3.0-rc.1` 调整为 `^0.4.0-alpha.2`：旧范围按 semver 排除运行中的 DSH `0.4.0-alpha.2`，插件管理器以 `incompatible-version` 拒绝安装。新范围接受 `0.4.0-alpha.2` 及 0.4 系列中不低于 alpha.2 的非破坏性更新（含预发布），不再包含 `0.3.x` 与 `0.5.0+`。
+- 对照已安装的 DSH `0.4.0-alpha.2` 源码与 `v0.4.0-alpha.1`/`v0.4.0-alpha.2` 升级指南逐项核对：`llm.registerAdapter` 与 `LlmAdapter` 方法集（必需的仍只有 `stream`）、`StreamChunk`/`FinishReason` 输出协议、`GenerateOptions.purpose`（普通对话请求仍然不带它）、`HostConnectionFetch.register` 路由（`requestBody: 'buffered'`）、`conversation.input.dock` 槽位、`slots`/`locale` 与 Client 模块加载器均未变化；无代码适配。
+- Host 加载时缺少扩展点的日志不再硬编码 `^0.3.0-rc.1`，改为提示安装满足本插件 `engines.dsh` 声明的 DSH 版本。
+- 端到端实机验证待把本版本装入 profile 后补做；此前的实机验证版本为 `0.3.0-rc.4`。
+
 ## 0.2.1 — 2026-12-20
 
 只改分发与授权，没有功能改动。

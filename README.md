@@ -1,6 +1,6 @@
 # Deft Sapiens（能工智人）· dsh-plugin-deft-sapiens
 
-[![release](https://img.shields.io/github/v/release/XiaoluoFoxington/dsh-deft-sapiens)](https://github.com/XiaoluoFoxington/dsh-deft-sapiens/releases) [![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
+[![release](https://img.shields.io/github/v/release/XiaoluoFoxington/dsh-deft-sapiens)](https://github.com/XiaoluoFoxington/dsh-deft-sapiens/releases) [![DSH](https://img.shields.io/badge/DSH-0.4.0--alpha.2%2B-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
 
 > 把付费模型 API 换成「复制 → 网页 AI 免费对话 → 粘贴回来」的 DSH 模型插件。
 
@@ -8,7 +8,7 @@
 
 「能工智人」会出现在 DSH 的模型选择里，但它不会调用任何模型 API。选中它并发送消息后，DSH 的 Agent 循环保持不变：系统提示、运行上下文、工具定义和历史仍由 DSH 组装，只是「模型推理」这一步停在输入框上方，等你把提示包交给网页 AI，再把网页 AI 的回复贴回来。DSH 校验并解析回复里的**手令**，然后真正执行工具、把结果作为下一轮增量提示包交还给你。
 
-适用于 `@deepseek-ai/dsh` `0.3.0-rc.1` 及以上的 Web GUI；`0.3.0-rc.4` 为实际验证版本（见「版本兼容」）。
+适用于 `@deepseek-ai/dsh` `0.4.0-alpha.2` 及以上的 Web GUI；`0.3.0-rc.4` 已完成端到端实机验证，`0.4.0-alpha.2` 的扩展点已按安装源码逐项核对（见「版本兼容」）。
 
 ## 使用
 
@@ -91,12 +91,13 @@ questions:
 
 ## 版本兼容
 
-- **声明范围**：`engines.dsh = ^0.3.0-rc.1`，即 DSH `0.3.0-rc.1` 到 `0.3.x`。安装和插件管理器会按这个范围检查运行版本。
+- **声明范围**：`engines.dsh = ^0.4.0-alpha.2`，即 DSH `0.4.0-alpha.2` 到 `0.5.0` 之前（含 0.4 系列中不低于 alpha.2 的预发布，如 rc/beta）。安装和插件管理器会按这个范围检查运行版本；`0.3.x` 与 `0.5.0+` 会被拒绝。
 - **实际验证**：`0.3.0-rc.4`（当前 npm `latest`）已完成端到端实机验证。`0.3.0-rc.1` 的 `@deepseek-ai/dsh-llm` 类型定义与 `0.3.0-rc.4` 逐字节一致，`dsh-client-connection` 的 `HostConnectionFetch.register`、`dsh-client-ui-conversation` 的 `conversation.input.dock` 和 `slots.inject` 也都在，因此把范围放宽到了 rc.1；rc.1–rc.3 没有逐版本实机跑过。
+- **0.4.0-alpha.2**：旧的 `^0.3.0-rc.1` 按 semver 排除了它，插件管理器以 `incompatible-version` 拒绝安装。本版本对照已安装的 DSH `0.4.0-alpha.2` 源码与 `v0.4.0-alpha.1`/`v0.4.0-alpha.2` 升级指南逐项核对：`llm.registerAdapter` 与 `LlmAdapter` 方法集（必需的仍只有 `stream`）、`StreamChunk`/`FinishReason` 输出协议、`GenerateOptions.purpose`（普通对话请求仍然不带它）、`HostConnectionFetch.register` 路由（`requestBody: 'buffered'`）、`conversation.input.dock` 槽位、`slots`/`locale` 与 Client 模块加载器均未变化，无需代码适配。端到端实机验证待把本版本装入 profile 后补做。
 - **0.2.x**：未声明支持。虽然 `0.2.3-alpha.4` 已经出现同名扩展点，但这一系列经历过 Client 模块元数据、React 19 运行时和槽位参数迁移，本插件没有在 0.2.x 上实测，安装时会被 `engines.dsh` 拒绝，避免出现“装上了但面板不工作”的半加载状态。
-- **未来的 0.3.x**：`^0.3.0-rc.1` 允许 0.3 系列的非破坏性更新。Host 的 `apply` 会先探测 `llm.registerAdapter` 和 `connection.fetch.register`，Client 的 `apply` 会探测 `slots` / `locale`；缺少扩展点时只记录错误或跳过面板，不会把插件加载变成崩溃。
-- **未来的 0.4+**：`engines.dsh` 会阻止直接安装，直到按新版本重新验证并更新范围。DSH 的升级指南明确把 Client 槽位、服务、模块加载元数据都当作可能变更的面，插件不会假装跨大版本必然可用。
-- **给视频观众的最短建议**：先 `dsh --version` 或看设置页确认 DSH 是 `0.3.0-rc.4` 或同一 `0.3.x` 系列；低于 `0.3.0-rc.1` 时请先升级 DSH，再安装本插件。
+- **未来的 0.4.x**：`^0.4.0-alpha.2` 允许 0.4 系列的非破坏性更新。Host 的 `apply` 仍会先探测 `llm.registerAdapter` 和 `connection.fetch.register`，Client 的 `apply` 仍会探测 `slots` / `locale`；缺少扩展点时只记录错误或跳过面板，不会把插件加载变成崩溃。
+- **0.3.x 与未来的 0.5+**：本插件的代码路径在 `0.3.x` 上没有变化，但声明范围不再包含它；DSH 的升级指南明确把 Client 槽位、服务、模块加载元数据都当作可能变更的面，插件不会假装跨大版本必然可用。`0.5.0+` 同样会被 `engines.dsh` 阻止直接安装，直到按新版本重新验证并更新范围。
+- **给视频观众的最短建议**：先 `dsh --version` 或看设置页确认 DSH 是 `0.4.0-alpha.2` 或更高的 `0.4.x`；低于它时请先升级 DSH，再安装本插件。
 
 ## 限制与注意事项
 
@@ -134,12 +135,13 @@ CHANGELOG.md             分版本更新记录
 node test/run.js
 ```
 
-无需安装依赖，也无需构建。当前 66 个测试通过，覆盖手令语法与类型转换、嵌套/多行/围栏处理、DSML/XML 原生标记拦截、按普通文本发送、完整与增量提示包、等待/取消/回退状态机、标准 `StreamChunk` 输出、SSE 与 HTTP 路由。仓库还通过了在运行中的 DSH `0.3.0-rc.4` Web GUI 里的实际验证：从模型选择、首轮完整包复制、无效回复纠错、真实执行 `pwsh` 与 `write` 工具，到下一轮增量包、复制完整包回退和最终回答展示。
+无需安装依赖，也无需构建。当前 66 个测试通过，覆盖手令语法与类型转换、嵌套/多行/围栏处理、DSML/XML 原生标记拦截、按普通文本发送、完整与增量提示包、等待/取消/回退状态机、标准 `StreamChunk` 输出、SSE 与 HTTP 路由。仓库还通过了在运行中的 DSH `0.3.0-rc.4` Web GUI 里的实际验证：从模型选择、首轮完整包复制、无效回复纠错、真实执行 `pwsh` 与 `write` 工具，到下一轮增量包、复制完整包回退和最终回答展示。`0.4.0-alpha.2` 的兼容性由安装源码与升级指南的逐项核对和全部单元测试确认；端到端实机验证待装入后补做。
 
 ## 更新记录
 
 完整的分项记录见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **0.2.2**：适配 DSH `0.4.0-alpha.2`：`engines.dsh` 调整为 `^0.4.0-alpha.2`；Host/Client 扩展点按安装源码与升级指南逐项核对，均未变化，无需代码适配；缺少扩展点的日志不再硬编码版本号。
 - **0.2.1**：采用 MIT 许可证，去掉 `private: true` 并发布到 npm（仅分发与授权变化，无功能改动）。
 - **0.2.0**：回复框增加「粘贴」「清空 / 撤销清空」；输入框下方增加本地手令/围栏/原生标记预检；错误面板增加「按普通文本发送」，只把原文当助手消息、不执行任何工具；`engines.dsh` 放宽到 `^0.3.0-rc.1`，Host/Client 加载时探测扩展点。
 - **0.1.1**：DSML/XML 原生标记只拦截不执行，品牌改为 Deft Sapiens（能工智人）。

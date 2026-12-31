@@ -1,21 +1,21 @@
 # Deft Sapiens（能工智人）· dsh-plugin-deft-sapiens
 
-[![release](https://img.shields.io/github/v/release/XiaoluoFoxington/dsh-deft-sapiens)](https://github.com/XiaoluoFoxington/dsh-deft-sapiens/releases) [![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
+[![release](https://img.shields.io/github/v/release/XiaoluoFoxington/dsh-deft-sapiens)](https://github.com/XiaoluoFoxington/dsh-deft-sapiens/releases) [![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.2%2B-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
 
 > 把付费模型 API 换成「复制 → 网页 AI 免费对话 → 粘贴回来」的 DSH 模型插件。
 
 英文项目名 **Deft Sapiens**：`deft` 是「能工、娴熟」，`sapiens` 是「智人」，合起来是化用 *Homo sapiens* 的双关；包名 `dsh-plugin-deft-sapiens`，工作目录 `dsh-deft-sapiens`。模型显示名仍是「能工智人」。
 
-「能工智人」会出现在 DSH 的模型选择里，但它不会调用任何模型 API。选中它并发送消息后，DSH 的 Agent 循环保持不变：系统提示、运行上下文、工具定义和历史仍由 DSH 组装，只是「模型推理」这一步停在输入框上方，等你把提示包交给网页 AI，再把网页 AI 的回复贴回来。DSH 校验并解析回复里的**手令**，然后真正执行工具、把结果作为下一轮增量提示包交还给你。
+「能工智人」会出现在 DSH 的模型选择里，但它不会调用任何模型 API。选中它并发送消息后，DSH 的 Agent 循环保持不变：系统提示、运行上下文、工具定义和历史仍由 DSH 组装，只是「模型推理」这一步停在右侧边栏，等你把提示包交给网页 AI，再把网页 AI 的回复贴回来。DSH 校验并解析回复里的**手令**，然后真正执行工具、把结果作为下一轮增量提示包交还给你。
 
-适用于 `@deepseek-ai/dsh` `0.3.0-rc.1` 及以上的 Web GUI；`0.3.0-rc.4` 为实际验证版本（见「版本兼容」）。
+适用于 `@deepseek-ai/dsh` `0.4.0-rc.2` 及以上的 Web GUI（见「版本兼容」）。
 
 ## 使用
 
 1. 在 **Plugins** 页面添加本地插件目录，或在插件管理中安装本目录（`plugin_manager` 的 `install_bundle`，目标为本目录的绝对路径）。
    也可以直接装 npm 包：`install_bundle` 的目标填 `dsh-plugin-deft-sapiens`（默认取 latest）。
 2. 打开一个新会话，选择工作区，然后把模型切换成 **能工智人**（位于「网页 AI 桥接」分组，模型旁会带 `手动` / `Manual` 标记）。用 `/model` 命令搜索「能工智人」也能找到它。
-3. 正常输入并发送提示词。不会出现自动生成的 AI 回复；输入框上方会出现「能工智人」面板，里面是复制按钮、提示内容和粘贴框。等待期间 DSH 的 Stop（停止生成）仍可取消这次请求。
+3. 正常输入并发送提示词。不会出现自动生成的 AI 回复；右侧边栏会出现「能工智人」面板，里面是复制按钮、提示内容和粘贴框。等待期间 DSH 的 Stop（停止生成）仍可取消这次请求。
 4. 点「复制提示包」，把它粘贴到任意网页 AI 的免费对话里发送。第一轮是**完整包**：系统提示、可用工具说明、当前对话都在里面。之后的默认复制是**增量包**：只包含上一轮确认回复之后的新内容（通常是工具结果或下一条用户消息）。
 5. 把网页 AI 的完整回复粘贴到「粘贴网页 AI 的回复」框里，点「交给 DSH」（或 `Ctrl / ⌘ + Enter`）。回复框旁边的「粘贴」会在浏览器允许时直接读取剪贴板；HTTP 局域网页面读不到剪贴板时，会提示你点一下回复框按 `Ctrl+V`。「清空」会同时清掉已经保存的草稿，清空后还可以点「撤销清空」恢复。
 6. 回复会先被解析和校验：
@@ -28,7 +28,8 @@
 
 ### 界面说明
 
-- 面板挂在 DSH 的 `conversation.input.dock` 槽位，位于输入卡片正上方，和 Todo、队列等卡片使用同一套布局与主题变量。
+- 面板是右侧边栏里的一个标签页（`sidebarRightTabs` 的 `nengong` 类型，正文挂在 `sidebar.right.pane.tab`），跟随 DSH 的边栏宽度、停靠、浮窗与折叠，并使用同一套主题变量。打开方式有三种：右侧边栏引导页里的「能工智人」卡片、标签栏，或会话标题栏右侧的 **能工智人** 书签按钮（点击即打开并展开边栏）。边栏不可用时，宿主模型与 `/api/nengong/*` 路由仍照常工作。
+- 没有等待中的提示包时，面板显示空状态说明：在对话输入框发送消息后，提示包会出现在这里。
 - 面板显示当前模式、提示包字符数、可用工具数、复制反馈、粘贴框和逐行错误信息。开头会说明提示包含系统提示、对话与工具结果，并提醒合法手令会真正执行 DSH 工具。「查看提示内容」可展开原文，支持在增量包与完整包之间切换；复制失败时会自动展开提示内容，点击文本框即可全选后手动复制。展开的预览有高度上限，整个面板也会在较矮或较窄的窗口里限制高度并允许面板内部滚动，避免标题与主要操作被顶出视口。
 - 新一轮提示包就绪时，复制按钮会自动获得焦点，并通过 `aria-live` 宣告模式与字符数；提交期间面板带有 `aria-busy`。没有通过校验的草稿会按等待 ID 保存在当前标签页的 `sessionStorage` 中，刷新页面后会和仍在等待的提示包一起恢复。
 - 输入框下方有本地预检：会显示检测到手令的数量和工具名、提醒手令是否被 Markdown 围栏包住、是否出现 DSML/XML 原生标记。预检只是即时提示，真正的解析、类型校验和工具可用性仍由 Host 决定；内容超过 20 万字符时会跳过预检。
@@ -84,23 +85,24 @@ questions:
 - **上下文注入**：完整包直接根据该次模型请求中的 `messages` 与 `tools` 生成，所以系统提示、runtime context、技能目录、工具更新、工具结果和压缩后的历史都会包含在内；没有另建会话或绕过 DSH 的上下文组装。增量包只发送上一次已确认请求之后的消息。
 - **会话日志**：工具结果和你粘贴回来的助手回复都以普通 DSH 会话事件保存，不新增事件类型。等待中的提示包状态是临时的，不写会话日志。
 - **权限**：工具经过正常的 DSH 工具管线，现有的 sandbox、权限预设和审批都仍然生效。网页 AI 的回复按不可信输入处理；实际写文件、运行命令前请照常审查 DSH 的审批和变更。
-- **客户端接口**：Host 在现有 `/api` 认证通道上通过 `ctx.connection.fetch.register` 注册三条同源路由：`GET /api/nengong/state`、`GET /api/nengong/events`（SSE）、`POST /api/nengong/submit`。只有已认证的 owner 能访问，没有另开监听端口或绕过 DSH 的浏览器信任边界。面板优先用 SSE 更新，连接失败时自动退回 1 秒轮询。
+- **客户端接口**：Host 在现有 `/api` 认证通道上通过 `ctx.connection.fetch.register` 注册三条同源路由：`GET /api/nengong/state`、`GET /api/nengong/events`（SSE）、`POST /api/nengong/submit`。只有已认证的 owner 能访问，没有另开监听端口或绕过 DSH 的浏览器信任边界。面板优先用 SSE 更新，连接失败时自动退回 1 秒轮询。Client 在 `dsh.client.inject` 里声明依赖 `@deepseek-ai/dsh-client-ui-conversation` 与 `@deepseek-ai/dsh-client-ui-sidebar-right`。
 - **辅助模型请求**：自动标题、自动压缩、Timeline 报告、auto-review 等后台请求不会打开粘贴面板，而是立刻以 `UNSUPPORTED_OPTION` 失败。标题由 DSH 自己的回退逻辑处理；这些功能不会自动调用你的网页 AI。
 - **上下文容量**：DSH 侧声明 `contextWindow = 1,000,000`，用来避免在后台自动触发需要额外模型调用的压缩，并让从其他模型切换过来时不会被压力检查阻塞。这**不代表**任何网页 AI 的真实上下文长度；提示包过长时请自己新开会话、精简历史或换上下文更大的网页 AI。
 - **禁用插件**：未完成的等待会被取消并给出错误结束；SSE 流关闭，模型从目录中消失。重新启用后会重新注册模型和面板。
 
 ## 版本兼容
 
-- **声明范围**：`engines.dsh = ^0.3.0-rc.1`，即 DSH `0.3.0-rc.1` 到 `0.3.x`。安装和插件管理器会按这个范围检查运行版本。
-- **实际验证**：`0.3.0-rc.4`（当前 npm `latest`）已完成端到端实机验证。`0.3.0-rc.1` 的 `@deepseek-ai/dsh-llm` 类型定义与 `0.3.0-rc.4` 逐字节一致，`dsh-client-connection` 的 `HostConnectionFetch.register`、`dsh-client-ui-conversation` 的 `conversation.input.dock` 和 `slots.inject` 也都在，因此把范围放宽到了 rc.1；rc.1–rc.3 没有逐版本实机跑过。
-- **0.2.x**：未声明支持。虽然 `0.2.3-alpha.4` 已经出现同名扩展点，但这一系列经历过 Client 模块元数据、React 19 运行时和槽位参数迁移，本插件没有在 0.2.x 上实测，安装时会被 `engines.dsh` 拒绝，避免出现“装上了但面板不工作”的半加载状态。
-- **未来的 0.3.x**：`^0.3.0-rc.1` 允许 0.3 系列的非破坏性更新。Host 的 `apply` 会先探测 `llm.registerAdapter` 和 `connection.fetch.register`，Client 的 `apply` 会探测 `slots` / `locale`；缺少扩展点时只记录错误或跳过面板，不会把插件加载变成崩溃。
-- **未来的 0.4+**：`engines.dsh` 会阻止直接安装，直到按新版本重新验证并更新范围。DSH 的升级指南明确把 Client 槽位、服务、模块加载元数据都当作可能变更的面，插件不会假装跨大版本必然可用。
-- **给视频观众的最短建议**：先 `dsh --version` 或看设置页确认 DSH 是 `0.3.0-rc.4` 或同一 `0.3.x` 系列；低于 `0.3.0-rc.1` 时请先升级 DSH，再安装本插件。
+- **声明范围**：`engines.dsh = ^0.4.0-rc.2`，即 DSH `0.4.0-rc.2` 到 `0.4.x`。安装和插件管理器会按这个范围检查运行版本。
+- **实际验证**：以运行中的 DSH `0.4.0-rc.2` 为准，按它的源码核对了 Host/Client 扩展点：`ctx.llm.registerAdapter`、`ctx.connection.fetch.register`、`ctx.slots.inject/register`、`ctx.locale.register`、`ctx.sidebarRightTabs.register`、`ctx.sidebarRight.openTab` 与会话标题栏 `conversation.session.header.utilities`；`providerRetryPolicy()` 返回的已解析策略与 0.4 的 `ResolvedRetryPolicy` 一致（退避字段平铺，不嵌套 `backoff`）。插件在 0.4.0-rc.2 的 web profile 中已以 0.3.0 版本加载、启用。
+- **0.3.x 及更早**：不再声明支持（`engines.dsh` 会拒绝）。0.3 的 `conversation.input.dock` 位置已迁到 0.4 的右侧边栏；旧版本请用 0.2.1。
+- **未来的 0.4.x**：`^0.4.0-rc.2` 允许 0.4 系列的非破坏性更新。Host 的 `apply` 会先探测 `llm.registerAdapter` 和 `connection.fetch.register`，Client 的 `apply` 会探测 `slots`、`locale`、`sidebarRight`、`sidebarRightTabs`；缺少扩展点时只记录错误或跳过面板，不会把插件加载变成崩溃。
+- **未来的 0.5+**：`engines.dsh` 会阻止直接安装，直到按新版本重新验证并更新范围。DSH 的升级指南明确把 Client 槽位、服务、模块加载元数据都当作可能变更的面，插件不会假装跨大版本必然可用。
+- **最短建议**：先 `dsh --version` 或看设置页确认 DSH 是 `0.4.0-rc.2` 或同一 `0.4.x` 系列；低于该版本时请先升级 DSH，再安装本插件。
 
 ## 限制与注意事项
 
 - 仅提供 Web 界面面板；没有图形界面的 CLI/TUI 组合无法粘贴。Host 端需要 `llm` 与 `connection` 服务，所以插件在缺少它们的组合中不会激活。
+- 面板需要 DSH `0.4` 的右侧边栏服务（`sidebarRight` / `sidebarRightTabs`）；缺少它们的精简组合会跳过面板，但模型与 `/api/nengong/*` 路由仍可用。0.4.0-rc.2 上已核对源码并加载，实际点击体验未逐项验证。
 - 这是 **Web GUI 手动桥接**，不会自动操作浏览器、登录网页 AI，或替你点击任何网页。网页 AI 的服务条款、免费额度和隐私政策由你自行判断。
 - 提示包会包含系统提示、当前会话上下文和工具结果；插件自身不会把它发送到任何地方，只有你点击复制并粘贴时才会交给所选的网页 AI。**不要把提示包粘贴到不信任的网页 AI。**
 - 图片和文件附件不会以原始字节复制：提示里只会有文字占位符，网页 AI 看不到图片；文件可由 `read` 等工具按路径读取。
@@ -134,12 +136,13 @@ CHANGELOG.md             分版本更新记录
 node test/run.js
 ```
 
-无需安装依赖，也无需构建。当前 66 个测试通过，覆盖手令语法与类型转换、嵌套/多行/围栏处理、DSML/XML 原生标记拦截、按普通文本发送、完整与增量提示包、等待/取消/回退状态机、标准 `StreamChunk` 输出、SSE 与 HTTP 路由。仓库还通过了在运行中的 DSH `0.3.0-rc.4` Web GUI 里的实际验证：从模型选择、首轮完整包复制、无效回复纠错、真实执行 `pwsh` 与 `write` 工具，到下一轮增量包、复制完整包回退和最终回答展示。
+无需安装依赖，也无需构建。当前 69 个测试通过，覆盖手令语法与类型转换、嵌套/多行/围栏处理、DSML/XML 原生标记拦截、按普通文本发送、完整与增量提示包、等待/取消/回退状态机、标准 `StreamChunk` 输出、SSE 与 HTTP 路由，以及 Client 的右侧边栏注册（标签页类型、正文、标题、引导卡片、标题栏按钮的打开动作与依赖缺失时的降级）。旧版（`0.3.0-rc.4`）完成过端到端实机验证：模型选择、首轮完整包复制、无效回复纠错、真实执行 `pwsh` 与 `write` 工具、下一轮增量包、复制完整包回退和最终回答展示。`0.4.0-rc.2` Web GUI 上已实机验证：模型列表里的「能工智人」入口、侧边栏引导页卡片与标题栏打开按钮、标签页与空状态、发送后首轮完整提示包（21.9 万字符 / 38 个工具）与「查看提示内容」展开、停止后回到空状态（截图见 `.tmp/ux/04-0.4-*` 至 `08-0.4-*`）。
 
 ## 更新记录
 
 完整的分项记录见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **0.3.0**：适配 DSH `0.4.0-rc.2`（`engines.dsh = ^0.4.0-rc.2`）；面板从输入区移到右侧边栏，注册为侧边栏标签页与引导卡片，并在会话标题栏加入打开按钮；空状态说明；更新本地化描述与测试。
 - **0.2.1**：采用 MIT 许可证，去掉 `private: true` 并发布到 npm（仅分发与授权变化，无功能改动）。
 - **0.2.0**：回复框增加「粘贴」「清空 / 撤销清空」；输入框下方增加本地手令/围栏/原生标记预检；错误面板增加「按普通文本发送」，只把原文当助手消息、不执行任何工具；`engines.dsh` 放宽到 `^0.3.0-rc.1`，Host/Client 加载时探测扩展点。
 - **0.1.1**：DSML/XML 原生标记只拦截不执行，品牌改为 Deft Sapiens（能工智人）。

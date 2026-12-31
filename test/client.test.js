@@ -87,6 +87,24 @@ test('the reply box exposes paste, clear, undo, and plain-text actions', () => {
   assert.match(zh.replyHintNative, /按普通文本发送/)
 })
 
+test('the panel registers as a right-sidebar tab with a guide entry and header trigger', () => {
+  for (const marker of [
+    "name: 'sidebar.right.pane.tab',",
+    "name: 'sidebar.right.pane.tab.title',",
+    "name: 'conversation.session.header.utilities',",
+    'sidebarRightTabs.register',
+    "priority: 'extension'",
+    'guide: [{',
+    'data-nengong-open',
+  ]) {
+    assert.ok(source.includes(marker), `Client contains ${marker}`)
+  }
+  // The old composer dock registration is gone in favor of the sidebar seat.
+  assert.doesNotMatch(source, /conversation\.input\.dock/)
+  assert.equal(zh.openPanel.length > 0, true)
+  assert.equal(en.openPanel.length > 0, true)
+})
+
 test('the local reply scan distinguishes hand cards, fenced calls, and native markup', () => {
   const scanSource = /const NATIVE_MARKUP[\s\S]*?\n    function scanHandReply[\s\S]*?\n    \}/.exec(source)
   assert.ok(scanSource)

@@ -76,7 +76,14 @@ test('adapter advertises 能工智人 and declares no paid model route', async (
   const bridge = new NengongBridge()
   const adapter = new NengongAdapter(bridge)
   assert.deepEqual(adapter.providerInfo('nengong'), { id: 'nengong', name: '网页 AI 桥接' })
-  assert.equal(adapter.providerRetryPolicy('nengong').maxRetries, 0)
+  assert.deepEqual(adapter.providerRetryPolicy('nengong'), {
+    mode: 'normal',
+    maxRetries: 0,
+    retryableCodes: ['EMPTY_RESPONSE'],
+    initialDelayMs: 100,
+    maxDelayMs: 100,
+    jitterRatio: 0,
+  })
   assert.deepEqual(await adapter.listModels('nengong'), [{
     provider: 'nengong',
     id: 'nengong',
@@ -95,6 +102,12 @@ test('adapter advertises 能工智人 and declares no paid model route', async (
   assert.equal(prepared.model.provider, 'nengong')
   assert.equal(prepared.model.id, 'nengong')
   assert.equal(typeof prepared.stream, 'function')
+  // DSH 0.4's LlmAdapter base class exposes these; the duck-typed adapter must too.
+  assert.equal(adapter.imageRequestPricing('nengong', 'nengong'), undefined)
+  assert.deepEqual(
+    adapter.imageRequestTarget('nengong', 'nengong', { width: 100, height: 80, bytes: 2048 }),
+    { width: 100, height: 80, maxImageBytes: 2048, imageTargetBytes: 2048 },
+  )
 })
 
 test('auxiliary requests fail immediately instead of opening a paste panel', async () => {

@@ -75,6 +75,11 @@ window.__ModuleLoader__.load({
       plainSend: '按普通文本发送',
       plainSendTitle: '不执行任何手令，把原文作为助手消息直接发送',
       plainSendHint: '「按普通文本发送」不会执行任何工具，只把原文作为助手消息显示。',
+      openPanel: '打开能工智人面板',
+      guideDescription: '复制提示包到网页 AI，再把回复粘回来驱动工具。',
+      emptyTitle: '等待提示包',
+      emptyLead: '在当前对话的输入框里发送一条消息，完整提示包就会出现在这里。',
+      emptySteps: '复制提示包给网页 AI，再把它的回复粘贴回来，DSH 会执行其中的手令。',
     }
 
     const en = {
@@ -142,44 +147,73 @@ window.__ModuleLoader__.load({
       plainSend: 'Send as plain text',
       plainSendTitle: 'Execute no hand cards and send the pasted text as an ordinary assistant message',
       plainSendHint: '“Send as plain text” executes no tools; it only shows the pasted text as an assistant message.',
+      openPanel: 'Open the Deft Sapiens panel',
+      guideDescription: 'Copy a prompt package to a web AI, then paste its reply back to drive tools.',
+      emptyTitle: 'Waiting for a prompt package',
+      emptyLead: 'Send a message from this conversation’s composer and the full prompt package will appear here.',
+      emptySteps: 'Copy the package to a web AI, then paste its reply back and DSH will execute its hand cards.',
     }
 
     const CSS = `
 .nengong-panel {
   box-sizing: border-box;
-  flex: none;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100dvh - 220px);
+  height: 100%;
+  min-height: 0;
+  width: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  width: calc(
-    100% -
-    var(--dsh-composer-side-clearance, 0px) -
-    var(--dsh-composer-side-clearance, 0px) -
-    var(--dsh-composer-dock-inset, 8px) -
-    var(--dsh-composer-dock-inset, 8px) -
-    var(--dsh-composer-dock-inset, 8px) -
-    var(--dsh-composer-dock-inset, 8px)
-  );
-  max-width: calc(
-    var(--dsh-composer-card-max-width, 912px) -
-    var(--dsh-composer-dock-inset, 8px) -
-    var(--dsh-composer-dock-inset, 8px) -
-    var(--dsh-composer-dock-inset, 8px) -
-    var(--dsh-composer-dock-inset, 8px)
-  );
-  margin: 0 auto;
-  padding: 14px 16px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 16px;
-  background: var(--dsw-alias-bg-layer-1);
+  container-type: inline-size;
+  padding: 12px 14px 16px;
+  background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
   font-size: 13px;
   line-height: 20px;
+}
+.nengong-header-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.nengong-header-trigger:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+.nengong-header-trigger:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+.nengong-empty-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+}
+.nengong-empty-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.nengong-empty-steps {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+  line-height: 19px;
 }
 .nengong-head {
   display: flex;
@@ -563,14 +597,27 @@ window.__ModuleLoader__.load({
 @media (max-width: 640px) {
   .nengong-panel {
     padding: 12px;
-    border-radius: 14px;
-    max-height: calc(100dvh - 280px);
   }
   .nengong-head {
     align-items: flex-start;
   }
   .nengong-stats {
     white-space: normal;
+  }
+  .nengong-actions {
+    align-items: stretch;
+  }
+  .nengong-keyhint {
+    flex: 1 1 100%;
+  }
+  .nengong-btn-submit {
+    flex: 1 1 100%;
+  }
+}
+@container (max-width: 340px) {
+  .nengong-panel {
+    padding: 10px;
+    gap: 8px;
   }
   .nengong-actions {
     align-items: stretch;
@@ -799,7 +846,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function NengongDock({ sessionId, t }) {
+    function NengongPanel({ sessionId, t }) {
       const [pending, setPending] = useState(null)
       const [draft, setDraft] = useState('')
       const [copied, setCopied] = useState(null)
@@ -1113,7 +1160,31 @@ window.__ModuleLoader__.load({
 
       const scan = useMemo(() => scanHandReply(draft), [draft])
 
-      if (!pending) return null
+      if (!pending) {
+        return h(React.Fragment, null,
+          h('style', { key: 'style' }, CSS),
+          h('section', {
+            key: 'empty',
+            className: 'nengong-panel',
+            'aria-label': t('title'),
+            'data-nengong-panel': '',
+            'data-nengong-empty': '',
+          },
+          h('header', { className: 'nengong-head' },
+            h('div', { className: 'nengong-brand' },
+              h('span', { className: 'nengong-mark' }, h(BrandMark)),
+              h('span', { className: 'nengong-title' }, t('title')),
+            ),
+          ),
+          h('div', { className: 'nengong-empty-head' },
+            h('h2', { className: 'nengong-empty-title' }, t('emptyTitle')),
+            h('p', { className: 'nengong-lead' }, t('emptyLead')),
+            h('p', { className: 'nengong-empty-steps' }, t('emptySteps')),
+          ),
+          h('p', { className: 'nengong-trust' }, t('trustNote')),
+        ),
+        )
+      }
 
       const chars = Number(pending.stats?.promptChars ?? pending.prompt.length).toLocaleString()
       const tools = Number(pending.stats?.toolCount ?? 0).toLocaleString()
@@ -1392,21 +1463,84 @@ window.__ModuleLoader__.load({
       ))
     }
 
+    /** Guide-page artwork for the sidebar entry (36px, decorative). */
+    function NengongGuideIcon({ size = 36 }) {
+      return h(Glyph, { size }, [
+        h('rect', { key: 'card', x: 4, y: 5, width: 16, height: 14, rx: 2.5 }),
+        h('path', { key: 'line1', d: 'M7.5 9.5h9' }),
+        h('path', { key: 'line2', d: 'M7.5 13h5' }),
+        h('circle', { key: 'spark', cx: 18.5, cy: 18.5, r: 2.8, fill: 'currentColor', stroke: 'none' }),
+      ])
+    }
+
+    /** Session header entry that opens (and expands to) the sidebar panel. */
+    function NengongHeaderButton({ onOpen, t }) {
+      return h(React.Fragment, null,
+        h('style', { key: 'style' }, CSS),
+        h('button', {
+          type: 'button',
+          className: 'nengong-header-trigger',
+          'data-nengong-open': '',
+          title: t('openPanel'),
+          'aria-label': t('openPanel'),
+          onClick: onOpen,
+        }, h(BrandMark)))
+    }
+
+    const SIDEBAR_ID = 'dsh-plugin-deft-sapiens'
+    const SIDEBAR_KIND = 'nengong'
+
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs'],
       apply(ctx) {
-        // Older or future Web shells may not expose a slot/locale service.
-        // The Host half stays usable; only the panel is skipped.
+        // Older or future Web shells may not expose these services. The Host
+        // half stays usable; only the sidebar integration is skipped.
         if (typeof ctx.effect !== 'function') return
         if (typeof ctx.slots?.inject !== 'function' || typeof ctx.slots?.register !== 'function') return
         if (typeof ctx.locale?.register !== 'function') return
+        if (typeof ctx.sidebarRight?.openTab !== 'function') return
+        if (typeof ctx.sidebarRightTabs?.register !== 'function') return
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'nengong: locale dictionaries')
-        ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-          name: 'conversation.input.dock',
-          id: 'nengong',
-          order: 30,
+
+        const t = ctx.locale.bind(NS)
+        // 1. The sidebar tab type: a page opened by kind, with a guide card.
+        ctx.effect(() => ctx.sidebarRightTabs.register({
+          id: SIDEBAR_ID,
+          kind: SIDEBAR_KIND,
+          priority: 'extension',
+          title: () => t('title'),
+          guide: [{
+            id: 'nengong',
+            order: 40,
+            title: () => t('title'),
+            description: () => t('guideDescription'),
+            icon: NengongGuideIcon,
+          }],
+        }), 'nengong: sidebar type')
+
+        // 2. The tab body: the paste panel that used to sit above the composer.
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab',
+          key: SIDEBAR_ID,
           locale: NS,
-        }, NengongDock))
+        }, NengongPanel)), 'nengong: sidebar tab body')
+
+        // 3. A live chip title, so the tab reads as 能工智人 in either language.
+        ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
+          name: 'sidebar.right.pane.tab.title',
+          key: SIDEBAR_ID,
+        }, () => h('span', null, t('title')))), 'nengong: sidebar tab title')
+
+        // 4. A Session header button: opens (or reveals and expands) the panel.
+        ctx.effect(() => ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+          name: 'conversation.session.header.utilities',
+          id: 'nengong',
+          order: -15,
+          locale: NS,
+          inject: () => ({
+            onOpen: () => { ctx.sidebarRight.openTab(SIDEBAR_KIND) },
+          }),
+        }, NengongHeaderButton)), 'nengong: header open button')
       },
     }
   },

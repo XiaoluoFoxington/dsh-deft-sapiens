@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Deft Sapiens (能工智人)",
-    "description": "Adds the “能工智人” model choice that calls no paid model API. Deft Sapiens gives you a full or incremental DSH prompt package to paste into a free web AI chat, then parses the pasted reply and executes its hand-card tool calls through DSH. Sessions, injected context, tool permissions, a copy/paste panel, and reply validation are preserved; stray DSML or XML tool-call markup is rejected with recovery guidance instead of being executed."
+    "description": "Adds the “能工智人” model choice that calls no paid model API. Deft Sapiens gives you a full or incremental DSH prompt package to paste into a free web AI chat, then parses the pasted reply and executes its hand-card tool calls through DSH. Sessions, injected context, tool permissions, a copy/paste panel in the right sidebar (open it from the guide, its tab, or the bookmark button in the session header), and reply validation are preserved; stray DSML or XML tool-call markup is rejected with recovery guidance instead of being executed."
   }
 }

@@ -9,9 +9,9 @@
 
 ## 项目是什么
 
-- DSH `0.3.0-rc.1`–`0.3.x` Web 本地插件（`0.3.0-rc.4` 实测）；包 `dsh-plugin-deft-sapiens@0.2.1`（MIT，同时发布在 npm）；模型显示名「能工智人」。
+- DSH `0.4.0-rc.2`–`0.4.x` Web 本地插件；包 `dsh-plugin-deft-sapiens@0.3.0`（MIT，同时发布在 npm）；模型显示名「能工智人」。面板位于右侧边栏。
 - 当前 `web` profile 通过软链接安装了本目录，插件行是 `include:deft-sapiens`。运行时代码改动后，通过 `plugin_manager` 的 `set_plugin(enabled: true, target: "include:deft-sapiens")` 重新组合/重载；不要手改 profile 的 `package.json` 或 `cordis.patch.yml`。
-- 没有 npm 依赖、没有构建步骤。测试：`node test/run.js`。目前 66 个测试通过。
+- 没有 npm 依赖、没有构建步骤。测试：`node test/run.js`。目前 69 个测试通过。
 - 主要文件：`index.js`（Host 适配器与路由）、`lib/protocol.js`（手令解析/校验）、`lib/prompts.js`（提示包）、`lib/bridge.js`（等待/增量状态）、`lib/api.js`（`/api/nengong/*`）、`client.js`（React 面板与样式）。
 
 ## 核心不变量
@@ -23,10 +23,10 @@
 - 不要顺手改这些兼容字符串：provider/model `nengong`、API `/api/nengong/*`、槽位/本地化 namespace `nengong`。已有会话和请求依赖它们。品牌/包名是 Deft Sapiens / `dsh-plugin-deft-sapiens`；Client 模块 id 必须等于包名。
 - DSH 侧 `contextWindow = 1,000,000` 只是避免自动压缩和切换阻塞，不代表网页 AI 的真实上下文。辅助模型请求（自动标题、压缩、Timeline 报告等）返回 `UNSUPPORTED_OPTION`，不会打开粘贴面板。
 - 不改 profile 文件；安装/重载都用 `plugin_manager`。不要提交 `.tmp/`、demo 文件或临时截图（`.tmp/ux/` 只是本地验证证据，已被 gitignore）。
-- 兼容性：`engines.dsh = ^0.3.0-rc.1`。Host 加载时探测 `llm.registerAdapter` / `connection.fetch.register`，Client 加载时探测 `slots` / `locale`；缺少扩展点只记录错误或跳过面板，不要改回 `0.3.0-rc.4` 硬编码，也不要为了兼容去 import DSH 私有模块。
+- 兼容性：`engines.dsh = ^0.4.0-rc.2`。Host 加载时探测 `llm.registerAdapter` / `connection.fetch.register`，Client 加载时探测 `slots` / `locale` / `sidebarRight` / `sidebarRightTabs`；缺少扩展点只记录错误或跳过面板，不要改回 `0.4.0-rc.2` 硬编码，也不要为了兼容去 import DSH 私有模块。
 
 ## 验证与已知边界
 
-- 已实机验证（DSH `0.3.0-rc.4` Web）：模型选择、完整/增量/完整包回退、真实执行 `pwsh` 与 `write`、无效回复纠错与错误复制、刷新恢复草稿、中英/深浅主题、516 px 窄窗、DSML 拦截。截图在 `.tmp/ux/`。
+- 旧版 `0.3.0-rc.4` 完成过端到端实机验证。0.4.0-rc.2 上已实机验证（DSH `0.4.0-rc.2` Web，截图 `.tmp/ux/04-0.4-*.png` 至 `08-0.4-*.png`）：模型选择里出现「能工智人」（Manual 徽标）、侧边栏引导页卡片、标题栏打开按钮、标签页与空状态、发送后首轮完整提示包（21.9 万字符 / 38 工具）与「查看提示内容」展开、停止后回到空状态；过程中发现并修复了 0.4 要求适配器自带 `imageRequestPricing` / `imageRequestTarget` 的问题。69 个测试通过。
 - 尚未单独验证：Plugins 页的图标/详情渲染；真实读屏器操作。
 - Git 历史：`ac3dc9e` 初始插件；`3da35bb` DSML 防护与 Deft Sapiens 命名。改完先跑测试，再按需更新 README/PROTOCOL；提交前 `git diff --check`。

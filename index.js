@@ -1,7 +1,7 @@
 /**
  * Host half of 能工智人: a model adapter whose "generation" is a pasted reply
  * from a free web AI, plus the authenticated state/submit routes used by the
- * Web Client panel.
+ * right-sidebar panel in the Web Client.
  */
 
 import { randomUUID } from 'node:crypto'
@@ -21,6 +21,9 @@ const NO_RETRY_POLICY = Object.freeze({
   mode: 'normal',
   maxRetries: 0,
   retryableCodes: ['EMPTY_RESPONSE'],
+  // `providerRetryPolicy()` returns a RESOLVED policy: DSH 0.4's config
+  // schema nests these under `backoff`, but the resolved shape keeps them
+  // flat on `ResolvedRetryPolicy` (see dsh-llm/retry-policy.ts).
   initialDelayMs: 100,
   maxDelayMs: 100,
   jitterRatio: 0,
@@ -56,6 +59,27 @@ class NengongAdapter {
 
   providerRetryPolicy() {
     return NO_RETRY_POLICY
+  }
+
+  // DSH 0.4's LlmAdapter base class supplies these two image helpers as
+  // defaults; 能工智人 is a dependency-free duck-typed adapter that does not
+  // extend it, so it must expose the same no-op defaults itself. Without
+  // `imageRequestPricing` the 0.4 runtime's pricing probe (run while switching
+  // models) throws "imageRequestPricing is not a function".
+  // Both helpers are synchronous, as the 0.4 contract requires.
+  imageRequestPricing() {
+    // No image request is ever priced: the adapter declares text-only input.
+    return undefined
+  }
+
+  imageRequestTarget(_provider, _model, image) {
+    // Preserve normalized images as-is (the base class default).
+    return {
+      width: image.width,
+      height: image.height,
+      maxImageBytes: image.bytes,
+      imageTargetBytes: image.bytes,
+    }
   }
 
   async listModels(provider) {
@@ -185,7 +209,7 @@ export function apply(ctx) {
   if (typeof ctx.connection?.fetch?.register !== 'function') missing.push('connection.fetch.register')
   if (missing.length > 0) {
     ctx.logger?.error?.(
-      `nengong: 当前 DSH 缺少 ${missing.join('、')}，能工智人未启用；请升级到 DSH ^0.3.0-rc.1。`,
+      `nengong: 当前 DSH 缺少 ${missing.join('、')}，能工智人未启用；请升级到 DSH ^0.4.0-rc.2。`,
     )
     return
   }

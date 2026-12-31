@@ -4,6 +4,29 @@
 
 0.1.x 只存在于 Git 历史中，对应标签从 `v0.2.0` 开始。`0.2.1` 起同时发布到 npm。
 
+## 0.3.0 — 2026-12-31
+
+适配 DSH `0.4.0-rc.2`，面板迁入右侧边栏。
+
+### 新增
+
+- 面板注册为右侧边栏标签页（`sidebarRightTabs` 的 `nengong` 类型，正文经 `sidebar.right.pane.tab`、标题经 `sidebar.right.pane.tab.title`），跟随 DSH 的边栏宽度、停靠、浮窗与折叠。
+- 右侧边栏引导页新增「能工智人」卡片；会话标题栏新增打开面板的书签按钮（`conversation.session.header.utilities`），点击即打开并展开边栏。
+- 没有等待中的提示包时显示空状态说明，不再是隐藏的空白。
+- 新增 `test/sidebar.test.js`：在受限沙箱里实际执行 Client 的 `apply`，断言标签页类型、正文、标题、引导卡片、标题栏按钮的打开动作、本地化字典注册与依赖缺失时的降级。
+
+### 变更
+
+- `engines.dsh` 从 `^0.3.0-rc.1 || ^0.4.0-rc.2` 收敛为 `^0.4.0-rc.2`；不再支持 0.3.x 的 `conversation.input.dock` 位置（旧版本请用 0.2.1）。
+- Client 注入列表新增 `sidebarRight` / `sidebarRightTabs`，并在 `dsh.client.inject` 声明 `@deepseek-ai/dsh-client-ui-sidebar-right`。
+- 面板 CSS 从「输入区上方卡片」改为铺满侧边栏标签页：`height: 100%`、`container-type: inline-size` 与容器查询，主题变量不变。
+- 本地化描述与 README 更新到 0.4 / 右侧边栏。
+
+### 修复
+
+- 按 0.4 的 `ResolvedRetryPolicy` 核对 `providerRetryPolicy()`：退避字段（`initialDelayMs` / `maxDelayMs` / `jitterRatio`）保持平铺，不随 0.4 配置 schema 的 `backoff` 嵌套而改变。
+- 补齐 `imageRequestPricing()` / `imageRequestTarget()`：0.4 的 `LlmAdapter` 基类自带这两个默认实现，本插件不继承基类，缺了它们切换模型时会报 `MODEL_SWITCH_COMPACTION_FAILED`（实机复现后修复）。
+
 ## 0.2.1 — 2026-12-20
 
 只改分发与授权，没有功能改动。

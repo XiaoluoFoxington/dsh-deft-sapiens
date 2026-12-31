@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-deft-sapiens",
-  "version": "0.2.1",
-  "description": "Deft Sapiens（能工智人）：用网页 AI 的免费对话，通过手令和粘贴循环驱动 DeepSeek Harness 的工具。",
+  "version": "0.3.0",
+  "description": "Deft Sapiens（能工智人）：用网页 AI 的免费对话，通过手令和粘贴循环驱动 DeepSeek Harness 的工具；面板位于右侧边栏。",
   "type": "module",
   "license": "MIT",
   "author": "洛狐",
@@ -19,10 +19,11 @@
     "deepseek-harness",
     "web-ai",
     "prompt-handoff",
-    "human-in-the-loop"
+    "human-in-the-loop",
+    "sidebar"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-rc.2"
   },
   "exports": {
     ".": "./index.js",
@@ -52,7 +53,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-ui-conversation"
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
       ]
     }
   }

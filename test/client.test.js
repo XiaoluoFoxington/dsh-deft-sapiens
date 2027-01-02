@@ -125,3 +125,28 @@ test('the local reply scan distinguishes hand cards, fenced calls, and native ma
   assert.equal(scanHandReply('普通正文，只提到 DSML 这个词').native, false)
   assert.equal(scanHandReply('x'.repeat(200_001)).tooLong, true)
 })
+
+test('the panel keeps both automation settings at the bottom and persists them', () => {
+  // Evidence markers for the bottom settings strip and its two preferences.
+  for (const marker of [
+    'data-nengong-settings',
+    "AUTO_COPY_KEY = 'nengong:autoCopy'",
+    "AUTO_EXPAND_KEY = 'nengong:autoExpand'",
+    'usePanelSettings',
+    'AutomationSettings',
+    'keepMounted: true',
+    'onAutoOpen',
+  ]) {
+    assert.ok(source.includes(marker), `Client contains ${marker}`)
+  }
+  // Both panel states render the shared settings strip after their main content.
+  const occurrences = [...source.matchAll(/h\(AutomationSettings, \{ key: 'settings'/g)]
+  assert.equal(occurrences.length, 2, 'settings strip renders in both states')
+  // The strip is pinned to the bottom of the scrolling panel.
+  assert.match(source, /\.nengong-settings \{[^}]*margin-top: auto;/)
+  // The two labels and defaults are localized and default to on.
+  assert.equal(zh.settingAutoCopy, '自动复制提示词')
+  assert.equal(zh.settingAutoExpand, '自动展开侧边栏')
+  assert.equal(en.settingAutoCopy, 'Auto-copy prompt')
+  assert.equal(en.settingAutoExpand, 'Auto-expand sidebar')
+})

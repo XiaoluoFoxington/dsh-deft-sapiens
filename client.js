@@ -80,6 +80,11 @@ window.__ModuleLoader__.load({
       emptyTitle: '等待提示包',
       emptyLead: '在当前对话的输入框里发送一条消息，完整提示包就会出现在这里。',
       emptySteps: '复制提示包给网页 AI，再把它的回复粘贴回来，DSH 会执行其中的手令。',
+      settingsTitle: '自动化',
+      settingAutoCopy: '自动复制提示词',
+      settingAutoCopyDesc: '新提示包出现时，自动复制到剪贴板。',
+      settingAutoExpand: '自动展开侧边栏',
+      settingAutoExpandDesc: '侧边栏隐藏时，新提示包会自动展开面板。',
     }
 
     const en = {
@@ -152,6 +157,11 @@ window.__ModuleLoader__.load({
       emptyTitle: 'Waiting for a prompt package',
       emptyLead: 'Send a message from this conversation’s composer and the full prompt package will appear here.',
       emptySteps: 'Copy the package to a web AI, then paste its reply back and DSH will execute its hand cards.',
+      settingsTitle: 'Automation',
+      settingAutoCopy: 'Auto-copy prompt',
+      settingAutoCopyDesc: 'Copy each new prompt package to the clipboard automatically.',
+      settingAutoExpand: 'Auto-expand sidebar',
+      settingAutoExpandDesc: 'Reveal the panel automatically when a new package arrives while the sidebar is hidden.',
     }
 
     const CSS = `
@@ -594,6 +604,94 @@ window.__ModuleLoader__.load({
 .nengong-preview:focus-visible {
   outline-offset: 1px;
 }
+.nengong-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.nengong-settings-title {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.nengong-setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.nengong-setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nengong-setting-name {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.nengong-setting-desc {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.nengong-switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin-top: 1px;
+}
+.nengong-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.nengong-switch-track {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-base);
+  transition: background-color 120ms ease, border-color 120ms ease;
+  pointer-events: none;
+}
+.nengong-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dsw-alias-label-secondary);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.nengong-switch input:checked + .nengong-switch-track {
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-brand-primary);
+}
+.nengong-switch input:checked + .nengong-switch-track::after {
+  transform: translateX(14px);
+  background: var(--dsw-alias-bg-base);
+}
+.nengong-switch input:focus-visible + .nengong-switch-track {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
 @media (max-width: 640px) {
   .nengong-panel {
     padding: 12px;
@@ -846,7 +944,119 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function NengongPanel({ sessionId, t }) {
+    // --- Panel automation settings -------------------------------------------
+    // Two per-user preferences live in localStorage so they survive reloads and
+    // apply to every conversation. Writes notify same-page listeners and other
+    // tabs through the `storage` event, so the bottom strip and the panel's
+    // effects never disagree about the current values.
+    const AUTO_COPY_KEY = 'nengong:autoCopy'
+    const AUTO_EXPAND_KEY = 'nengong:autoExpand'
+    const settingsListeners = new Set()
+
+    function readSetting(key, fallback) {
+      try {
+        const value = window.localStorage.getItem(key)
+        return value === null ? fallback : value === '1'
+      } catch {
+        return fallback
+      }
+    }
+
+    function writeSetting(key, enabled) {
+      try {
+        window.localStorage.setItem(key, enabled ? '1' : '0')
+      } catch {
+        // Persistence is a convenience; in-memory state stays authoritative.
+      }
+    }
+
+    function notifySettings() {
+      for (const listener of [...settingsListeners]) {
+        try {
+          listener()
+        } catch {
+          // One broken listener must not block the rest.
+        }
+      }
+    }
+
+    function subscribeSettings(listener) {
+      settingsListeners.add(listener)
+      const onStorage = event => {
+        if (event?.key === AUTO_COPY_KEY || event?.key === AUTO_EXPAND_KEY) listener()
+      }
+      try {
+        window.addEventListener?.('storage', onStorage)
+      } catch {
+        // A browser without storage events still gets same-page notifications.
+      }
+      return () => {
+        settingsListeners.delete(listener)
+        try {
+          window.removeEventListener?.('storage', onStorage)
+        } catch {
+          // Ignore teardown races.
+        }
+      }
+    }
+
+    function usePanelSettings() {
+      const [, force] = useState(0)
+      useEffect(() => {
+        let alive = true
+        return subscribeSettings(() => {
+          if (alive) force(value => value + 1)
+        })
+      }, [])
+      return {
+        autoCopy: readSetting(AUTO_COPY_KEY, true),
+        autoExpand: readSetting(AUTO_EXPAND_KEY, true),
+        setAutoCopy: value => {
+          writeSetting(AUTO_COPY_KEY, value)
+          notifySettings()
+        },
+        setAutoExpand: value => {
+          writeSetting(AUTO_EXPAND_KEY, value)
+          notifySettings()
+        },
+      }
+    }
+
+    function Switch({ checked, onChange, label }) {
+      return h('span', { className: 'nengong-switch' },
+        h('input', {
+          type: 'checkbox',
+          role: 'switch',
+          checked,
+          'aria-checked': checked ? 'true' : 'false',
+          'aria-label': label,
+          onChange: event => { onChange(event.target.checked) },
+        }),
+        h('span', { className: 'nengong-switch-track', 'aria-hidden': 'true' }),
+      )
+    }
+
+    /** Settings strip pinned to the bottom of the panel, shared by both states. */
+    function AutomationSettings({ t, settings }) {
+      const row = (nameKey, descKey, checked, onChange) => h('label', { className: 'nengong-setting' },
+        h('span', { className: 'nengong-setting-text' },
+          h('span', { className: 'nengong-setting-name' }, t(nameKey)),
+          h('span', { className: 'nengong-setting-desc' }, t(descKey)),
+        ),
+        h(Switch, { checked, onChange, label: t(nameKey) }),
+      )
+      return h('section', {
+        className: 'nengong-settings',
+        'aria-label': t('settingsTitle'),
+        'data-nengong-settings': '',
+      },
+      h('h3', { className: 'nengong-settings-title' }, t('settingsTitle')),
+      row('settingAutoCopy', 'settingAutoCopyDesc', settings.autoCopy, settings.setAutoCopy),
+      row('settingAutoExpand', 'settingAutoExpandDesc', settings.autoExpand, settings.setAutoExpand),
+      )
+    }
+
+    function NengongPanel({ sessionId, t, onAutoOpen }) {
       const [pending, setPending] = useState(null)
       const [draft, setDraft] = useState('')
       const [copied, setCopied] = useState(null)
@@ -858,10 +1068,18 @@ window.__ModuleLoader__.load({
       const [errorCopy, setErrorCopy] = useState(null)
       const [toolStatus, setToolStatus] = useState(null)
       const [cleared, setCleared] = useState(null)
+      const settings = usePanelSettings()
+      const autoCopy = settings.autoCopy
+      const autoExpand = settings.autoExpand
       const inputRef = useRef(null)
       const copyButtonRef = useRef(null)
       const panelRef = useRef(null)
       const lastPendingIdRef = useRef(null)
+      const autoCopyReadyRef = useRef(false)
+      const autoCopiedIdRef = useRef(null)
+      const autoExpandedIdRef = useRef(null)
+      const pendingRef = useRef(null)
+      pendingRef.current = pending
 
       const applySnapshot = useCallback((snapshot) => {
         const next = snapshot && snapshot.pending ? snapshot.pending : null
@@ -984,6 +1202,49 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         setErrorCopy(null)
       }, [pendingId, pending?.attempts, submitError])
+
+      // Auto-expand: a new round while the sidebar is hidden brings the panel
+      // into view. The timer lets the tab body finish mounting before revealing.
+      useEffect(() => {
+        if (!pendingId || !autoExpand || autoExpandedIdRef.current === pendingId) return undefined
+        autoExpandedIdRef.current = pendingId
+        let cancelled = false
+        const timer = window.setTimeout(() => {
+          if (cancelled) return
+          try {
+            onAutoOpen?.()
+          } catch {
+            // Revealing the sidebar is best-effort.
+          }
+        }, 50)
+        return () => {
+          cancelled = true
+          window.clearTimeout(timer)
+        }
+      }, [pendingId, autoExpand, onAutoOpen])
+
+      // Auto-copy: mirror the primary copy action once per new package. The
+      // first round after mount is skipped so a reopened panel never hijacks
+      // the clipboard; every later new package copies without a click.
+      useEffect(() => {
+        if (!autoCopyReadyRef.current) {
+          autoCopyReadyRef.current = true
+          return
+        }
+        if (!pendingId || !autoCopy || autoCopiedIdRef.current === pendingId) return
+        autoCopiedIdRef.current = pendingId
+        let cancelled = false
+        const timer = window.setTimeout(() => {
+          if (cancelled) return
+          void copyText(pendingRef.current?.prompt ?? '')
+            .then(ok => { if (!cancelled) setCopied(ok ? 'default' : null) })
+            .catch(() => {})
+        }, 140)
+        return () => {
+          cancelled = true
+          window.clearTimeout(timer)
+        }
+      }, [pendingId, autoCopy])
 
       useEffect(() => {
         if (!toolStatus) return undefined
@@ -1182,6 +1443,7 @@ window.__ModuleLoader__.load({
             h('p', { className: 'nengong-empty-steps' }, t('emptySteps')),
           ),
           h('p', { className: 'nengong-trust' }, t('trustNote')),
+          h(AutomationSettings, { key: 'settings', t, settings }),
         ),
         )
       }
@@ -1460,6 +1722,7 @@ window.__ModuleLoader__.load({
             onClick: () => { void submit() },
           }, submitting ? t('submitting') : t('submit')),
         ),
+        h(AutomationSettings, { key: 'settings', t, settings }),
       ))
     }
 
@@ -1508,6 +1771,9 @@ window.__ModuleLoader__.load({
           id: SIDEBAR_ID,
           kind: SIDEBAR_KIND,
           priority: 'extension',
+          // Keep the body mounted through collapse so a new prompt can still
+          // auto-copy and auto-expand while the sidebar is hidden.
+          keepMounted: true,
           title: () => t('title'),
           guide: [{
             id: 'nengong',
@@ -1523,6 +1789,14 @@ window.__ModuleLoader__.load({
           name: 'sidebar.right.pane.tab',
           key: SIDEBAR_ID,
           locale: NS,
+          inject: () => ({
+            // Used by the auto-expand setting: reveal a hidden sidebar, but
+            // never disturb one the user already has open.
+            onAutoOpen: () => {
+              if (typeof ctx.sidebarRight.isExpanded === 'function' && ctx.sidebarRight.isExpanded()) return
+              ctx.sidebarRight.openTab(SIDEBAR_KIND)
+            },
+          }),
         }, NengongPanel)), 'nengong: sidebar tab body')
 
         // 3. A live chip title, so the tab reads as 能工智人 in either language.
@@ -1539,6 +1813,12 @@ window.__ModuleLoader__.load({
           locale: NS,
           inject: () => ({
             onOpen: () => { ctx.sidebarRight.openTab(SIDEBAR_KIND) },
+            // Auto-expand only reveals a hidden sidebar; an already-open panel
+            // is left exactly where the user put it.
+            onAutoOpen: () => {
+              if (typeof ctx.sidebarRight.isExpanded === 'function' && ctx.sidebarRight.isExpanded()) return
+              ctx.sidebarRight.openTab(SIDEBAR_KIND)
+            },
           }),
         }, NengongHeaderButton)), 'nengong: header open button')
       },

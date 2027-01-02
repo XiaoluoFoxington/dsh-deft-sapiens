@@ -102,6 +102,8 @@ test('Client apply registers the sidebar tab, title, guide entry, and header tri
   assert.equal(body.options.key, 'dsh-plugin-deft-sapiens')
   assert.equal(typeof body.component, 'function')
   assert.equal(body.options.locale, 'nengong')
+  // The tab body receives an onAutoOpen that reveals a hidden sidebar.
+  assert.equal(typeof body.options.inject, 'function')
   const t = key => key
   const empty = body.component({ sessionId: 'session-a', t })
   const emptyText = JSON.stringify(empty)
@@ -123,6 +125,7 @@ test('Client apply registers the sidebar tab, title, guide entry, and header tri
 
   const headerNode = header.component({ onOpen: injected.onOpen, t: key => key })
   assert.ok(headerNode, 'header trigger renders a node')
+  assert.equal(typeof injected.onAutoOpen, 'function')
 
   assert.equal(dictionaries.length, 1)
   assert.equal(dictionaries[0].ns, 'nengong')
@@ -131,6 +134,47 @@ test('Client apply registers the sidebar tab, title, guide entry, and header tri
 
   // Teardown functions are handed back to the plugin effect system.
   for (const dispose of disposers) dispose()
+})
+
+test('onAutoOpen reveals a hidden sidebar and leaves an open one alone', () => {
+  const plugin = loadClient()
+  const types = []
+  const slots = []
+  const opened = []
+  const state = { expanded: false }
+  const ctx = {
+    effect: fn => fn(),
+    locale: { register: () => () => {}, bind: () => key => key },
+    slots: {
+      inject: (_key, callback) => callback(),
+      register: (options, component) => { slots.push({ options, component }); return () => {} },
+    },
+    sidebarRightTabs: { register: definition => { types.push(definition); return () => {} } },
+    sidebarRight: {
+      openTab(kind) { opened.push(kind) },
+      isExpanded() { return state.expanded },
+    },
+  }
+  plugin.apply(ctx)
+
+  // The body stays mounted through collapse so auto features work while hidden.
+  assert.equal(types[0].keepMounted, true)
+
+  const capture = slots.find(entry => typeof entry.options.inject === 'function')
+  assert.ok(capture, 'a slot exposes an injector')
+  const injected = capture.options.inject()
+
+  // Hidden: reveals the panel.
+  state.expanded = false
+  opened.length = 0
+  injected.onAutoOpen()
+  assert.deepEqual(opened, ['nengong'])
+
+  // Already open: nothing changes.
+  state.expanded = true
+  opened.length = 0
+  injected.onAutoOpen()
+  assert.deepEqual(opened, [])
 })
 
 test('Client apply degrades quietly when sidebar services are unavailable', () => {
